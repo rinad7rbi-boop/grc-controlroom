@@ -33,8 +33,8 @@ test("framework records have unique IDs and required source metadata", () => {
   for (const framework of registry.frameworks) {
     assert.ok(framework.id && framework.acronym && framework.authority, "framework identity fields are required");
     assert.ok(framework.title && framework.version, framework.id + ": title and version are required");
-    assert.ok(/^https:///.test(framework.officialPage), framework.id + ": officialPage must use HTTPS");
-    assert.ok(/^https:///.test(framework.officialDocument), framework.id + ": officialDocument must use HTTPS");
+    assert.ok(framework.officialPage.startsWith("https://"), framework.id + ": officialPage must use HTTPS");
+    assert.ok(framework.officialDocument.startsWith("https://"), framework.id + ": officialDocument must use HTTPS");
     assert.ok(framework.verifiedOn, framework.id + ": verifiedOn is required");
     assert.equal(framework.controlRecordsImported, false, framework.id + ": control import remains deferred");
   }
