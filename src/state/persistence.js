@@ -1,7 +1,9 @@
-export function readPersistedState({ storageKey, defaultState, sanitizeState }) {
+import { migrateState } from "./migrations.js";
+
+export function readPersistedState({ storageKey, defaultState, sanitizeState, schemaVersion }) {
   try {
     const raw = globalThis.localStorage.getItem(storageKey);
-    return raw ? sanitizeState(JSON.parse(raw)) : defaultState();
+    return raw ? sanitizeState(migrateState(JSON.parse(raw), schemaVersion)) : defaultState();
   } catch {
     return defaultState();
   }
