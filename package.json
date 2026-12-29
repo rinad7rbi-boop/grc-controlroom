@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "description": "TadreebBox static GRC learning simulator",
   "scripts": {
-    "test": "node --test",
+    "build:registry": "node scripts/build-regulatory-registry.mjs",
+    "test": "npm run build:registry -- --check && node --test",
     "test:syntax": "node --test tests/baseline.test.mjs"
   },
   "engines": {
