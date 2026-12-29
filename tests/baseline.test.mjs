@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
+import { createStore } from "../src/state/store.js";
+import { migrateState, UnsupportedSchemaVersionError } from "../src/state/migrations.js";
 
 const root = new URL("../", import.meta.url);
 const read = path => readFile(new URL(path, root), "utf8");
@@ -72,4 +74,21 @@ test("core navigation and language controls remain in the document shell", () =>
 test("content security policy no longer permits inline JavaScript", () => {
   assert.match(html, /script-src 'self'/);
   assert.doesNotMatch(html, /script-src[^"]*unsafe-inline/);
+});
+
+test("state store replaces state and notifies subscribers", () => {
+  const store = createStore({ value: 1 });
+  let observed = 0;
+  const unsubscribe = store.subscribe(state => { observed = state.value; });
+  store.setState({ value: 2 });
+  assert.equal(store.getState().value, 2);
+  assert.equal(observed, 2);
+  unsubscribe();
+  store.setState({ value: 3 });
+  assert.equal(observed, 2);
+});
+
+test("state migration upgrades legacy metadata and rejects future schemas", () => {
+  assert.deepEqual(migrateState({ schemaVersion: 2, lang: "ar" }, 3), { schemaVersion: 3, lang: "ar" });
+  assert.throws(() => migrateState({ schemaVersion: 4 }, 3), UnsupportedSchemaVersionError);
 });
