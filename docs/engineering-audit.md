@@ -216,7 +216,9 @@ The first stabilization slice has now been implemented on `main`:
 - Made `data/regulatory-frameworks.json` the canonical framework registry.
 - Added `scripts/build-regulatory-registry.mjs` to validate required fields, unique IDs, HTTPS source links, and the explicit no-control-import boundary, then generate `data/regulatory-frameworks.js`.
 - Updated the app to consume the generated registry rather than a second in-file framework array. The generated file is committed so the static site does not need a runtime fetch or build step.
+- Extracted `defaultState()`, `sanitizeState()`, `loadState()`, and `saveState()` into `assets/js/state-manager.js` behind a small injected dependency boundary. The persisted key and schema version are unchanged.
+- Added isolated tests for default-state shape, invalid values, bounded fields, malformed/unavailable storage, and serialization.
 
 **Remaining P0 work:** browser-based smoke tests, manual desktop/mobile interaction checks, accessibility checks, and behavioral unit tests for `sanitizeState()` and import/export are still outstanding. The current baseline is a static/syntax and data-contract suite, not full functional QA.
 
-**Remaining P1 work:** state, persistence, and schema migrations have not yet been extracted into modules. Existing localStorage behavior and saved-state format remain unchanged in this slice.
+**Remaining P1 work:** explicit schema-version migrations are not implemented yet, and persistence failures are still swallowed rather than surfaced in the UI. The extracted manager preserves the existing localStorage key and schema version; migration and save-status behavior should be handled in a separate, tested change.
