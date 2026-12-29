@@ -772,7 +772,10 @@ const stateManager = window.createTadreeBoxStateManager({
   seedControls: SEED_CONTROLS,
   validStatus: VALID_STATUS,
   clamp,
-  storage: localStorage,
+  storage: {
+    getItem: (key) => localStorage.getItem(key),
+    setItem: (key, value) => localStorage.setItem(key, value)
+  },
   storageKey: STORAGE_KEY,
   schemaVersion: SCHEMA_VERSION,
   getState: () => state
