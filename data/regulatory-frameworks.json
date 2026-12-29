@@ -64,13 +64,14 @@
       "version": "Circular 381000091275 · 2017-05-24",
       "sourceStatus": "In Force",
       "officialPage": "https://www.rulebook.sama.gov.sa/en/cyber-security-framework-2",
-      "officialDocument": "https://www.rulebook.sama.gov.sa/en/entiresection/3837",
+      "officialDocument": "https://www.rulebook.sama.gov.sa/en/entiresection/1372",
       "sourceLastUpdated": null,
       "verifiedOn": "2026-12-29",
-      "scopeSummary": "Applies to SAMA-regulated Member Organizations, subject to the Rulebook scope and exceptions.",
+      "scopeSummary": "Applies to SAMA-regulated Member Organizations within the Rulebook scope: banking, finance, payment systems and payment services providers, credit bureaus, and the Regulatory Sandbox.",
       "alEzzInitialStatus": "reference_only",
       "alEzzRationale": "Reference and learning exercise only; AlEzz is not assumed to be SAMA-regulated.",
-      "controlRecordsImported": false
+      "controlRecordsImported": false,
+      "scopeSummaryAr": "ينطبق على المنشآت الأعضاء الخاضعة لإشراف ساما ضمن القطاعات المحددة في Rulebook: البنوك، والتمويل، وأنظمة ومقدمو خدمات الدفع، ومكاتب الائتمان، والـ Regulatory Sandbox."
     },
     {
       "id": "SA-PDPL",
