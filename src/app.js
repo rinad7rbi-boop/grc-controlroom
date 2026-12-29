@@ -1,5 +1,6 @@
 import { createStore } from "./state/store.js";
 import { readPersistedState, writePersistedState } from "./state/persistence.js";
+import { migrateState } from "./state/migrations.js";
 import { loadRegulatoryFrameworks } from "./modules/regulatory.js";
 
 let TODAY = "2026-11-15";
@@ -360,7 +361,7 @@ function sanitizeState(raw) {
 }
 
 function loadState() {
-  return readPersistedState({ storageKey: STORAGE_KEY, defaultState, sanitizeState });
+  return readPersistedState({ storageKey: STORAGE_KEY, defaultState, sanitizeState, schemaVersion: SCHEMA_VERSION });
 }
 const store = createStore(loadState());
 let state = store.getState();
@@ -1070,7 +1071,7 @@ document.getElementById("importBtn").onclick = () => document.getElementById("im
 document.getElementById("importFile").onchange = e => {
   const f = e.target.files?.[0]; e.target.value = "";
   if (!f || f.size > 1048576) { toast(t(bi("ملف غير صالح أو يتجاوز 1 ميجابايت.", "Invalid or >1 MB file.")), "err"); return; }
-  const r = new FileReader(); r.onload = () => { try { state = store.setState(sanitizeState(JSON.parse(String(r.result)))); saveState(); applyLang(); renderSidebar(); renderView(); toast(t(bi("تم الاستيراد بنجاح.", "Imported successfully."))); } catch { toast(t(bi("فشل قراءة JSON.", "Invalid JSON.")), "err"); } }; r.readAsText(f);
+  const r = new FileReader(); r.onload = () => { try { state = store.setState(sanitizeState(migrateState(JSON.parse(String(r.result)), SCHEMA_VERSION))); saveState(); applyLang(); renderSidebar(); renderView(); toast(t(bi("تم الاستيراد بنجاح.", "Imported successfully."))); } catch { toast(t(bi("فشل قراءة JSON.", "Invalid JSON.")), "err"); } }; r.readAsText(f);
 };
 document.getElementById("resetBtn").onclick = () => {
   openModal(t(UI.resetBtn), `<p>${esc(t(bi("سيتم مسح جميع التعديلات وإعادة البيئة لحالتها الافتراضية.", "All local progress will be cleared and reset to default.")))}</p>`,
