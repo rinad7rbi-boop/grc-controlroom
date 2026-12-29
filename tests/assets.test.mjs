@@ -29,7 +29,7 @@ test("asset selector returns all rows or only defective rows", () => {
 
 test("asset view renders bilingual labels, defect states, and a safe record identifier", () => {
   const html = renderAssetsView({
-    assets: [{ ...assets[0], id: 'AST-"001' }, ...assets.slice(1)],
+    assets: [{ ...assets[1], id: 'AST-"005' }, ...assets.slice(2)],
     issuesOnly: true,
     t: translate,
     bi,
@@ -42,6 +42,6 @@ test("asset view renders bilingual labels, defect states, and a safe record iden
   assert.match(html, /Trainee Database/);
   assert.match(html, /Key Vault/);
   assert.match(html, /Missing|Mismatch/);
-  assert.match(html, /data-rec="AST-&quot;001"/);
+  assert.match(html, /data-rec="AST-&quot;005"/);
   assert.doesNotMatch(html, /Learning Platform/);
 });
