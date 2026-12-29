@@ -10,5 +10,8 @@ The browser application uses native JavaScript ES modules and an external styles
 - `modules/regulatory.js`: validated loader and adapter for the authoritative JSON registry.
 - `modules/assets.js`: DOM-agnostic asset inventory renderer and ownership/criticality defect selector.
 - `modules/risks.js`: DOM-agnostic risk register, assessment, matrix, appetite, KRI, and ALE view renderer.
+- `modules/governance.js`: governance, document library, and provisional obligations views.
+- `modules/assessment.js`: controls, evidence, SAMA, privacy, audit, vendor, continuity, and final-assessment views.
+- `modules/regulatory.js`: validated framework registry loader and regulatory library views.
 
 Feature renderers remain in `app.js` in this first migration because they share many module-level dependencies. Extract domains one at a time with focused tests; do not move code mechanically.
