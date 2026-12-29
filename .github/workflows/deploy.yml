@@ -50,7 +50,7 @@ jobs:
           cp index.html _site/index.html
           cp -R src _site/src
           cp -R data _site/data
-          cp -R assets _site/assets
+          if [ -d assets ]; then cp -R assets _site/assets; fi
           cp .nojekyll _site/.nojekyll
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
