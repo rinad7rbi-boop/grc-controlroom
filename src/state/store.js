@@ -1,7 +1,6 @@
-(function attachStateManager(root) {
-  "use strict";
+import { loadPersistedState, savePersistedState } from "./persistence.js";
 
-  root.createTadreeBoxStateManager = function createTadreeBoxStateManager(config) {
+export function createTadreeBoxStateManager(config) {
     const {
       seedPending, seedSama, seedFinding, seedFinal, seedVendors, seedControls,
       validStatus, clamp, storage, storageKey, schemaVersion, getState
@@ -91,22 +90,12 @@
     }
 
     function loadState() {
-      try {
-        const raw = storage.getItem(storageKey);
-        return raw ? sanitizeState(JSON.parse(raw)) : defaultState();
-      } catch {
-        return defaultState();
-      }
+      return loadPersistedState({ storage, storageKey, schemaVersion, defaultState, sanitizeState });
     }
 
     function saveState() {
-      try {
-        storage.setItem(storageKey, JSON.stringify({ schemaVersion, ...getState() }));
-      } catch {
-        // Preserve the current app behavior; visible save-error handling is a separate follow-up.
-      }
+      return savePersistedState({ storage, storageKey, schemaVersion, getState });
     }
 
     return { defaultState, sanitizeState, loadState, saveState };
-  };
-})(window);
+}
