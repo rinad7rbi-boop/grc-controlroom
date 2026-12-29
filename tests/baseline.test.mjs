@@ -1,17 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import vm from "node:vm";
+import { spawnSync } from "node:child_process";
 
-const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-const registry = JSON.parse(await readFile(new URL("../data/regulatory-frameworks.json", import.meta.url), "utf8"));
+const root = new URL("../", import.meta.url);
+const read = path => readFile(new URL(path, root), "utf8");
+const html = await read("index.html");
+const app = await read("src/app.js");
+const regulatoryModule = await read("src/modules/regulatory.js");
+const registry = JSON.parse(await read("data/regulatory-frameworks.json", "utf8"));
 
-test("inline application JavaScript parses without syntax errors", () => {
-  const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
-  assert.ok(scripts.length > 0, "expected at least one inline script");
-  for (const [index, match] of scripts.entries()) {
-    assert.doesNotThrow(() => new vm.Script(match[1], { filename: "index.html:inline-script-" + (index + 1) }));
-  }
+test("application entrypoint is an external ES module and parses", () => {
+  assert.match(html, /<script type="module" src="\.\/src\/app\.js"><\/script>/);
+  assert.match(html, /<link rel="stylesheet" href="\.\/src\/styles\.css">/);
+  assert.doesNotMatch(html, /<script\b[^>]*>[\s\S]*?<\/script>/i);
+  const result = spawnSync(process.execPath, ["--check", new URL("../src/app.js", import.meta.url).pathname], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 });
 
 test("regulatory registry has the expected top-level contract", () => {
@@ -29,11 +33,18 @@ test("framework records have unique IDs and required source metadata", () => {
   for (const framework of registry.frameworks) {
     assert.ok(framework.id && framework.acronym && framework.authority, "framework identity fields are required");
     assert.ok(framework.title && framework.version, framework.id + ": title and version are required");
-    assert.ok(/^https:\/\//.test(framework.officialPage), framework.id + ": officialPage must use HTTPS");
-    assert.ok(/^https:\/\//.test(framework.officialDocument), framework.id + ": officialDocument must use HTTPS");
+    assert.ok(/^https:///.test(framework.officialPage), framework.id + ": officialPage must use HTTPS");
+    assert.ok(/^https:///.test(framework.officialDocument), framework.id + ": officialDocument must use HTTPS");
     assert.ok(framework.verifiedOn, framework.id + ": verifiedOn is required");
     assert.equal(framework.controlRecordsImported, false, framework.id + ": control import remains deferred");
   }
+});
+
+test("regulatory UI consumes the JSON registry through a view-model adapter", () => {
+  assert.match(app, /await loadRegulatoryFrameworks\(bi\)/);
+  assert.match(regulatoryModule, /fetch\(/);
+  assert.match(regulatoryModule, /officialPage/);
+  assert.doesNotMatch(app, /window\.TADREEBBOX_REGULATORY_FRAMEWORKS/);
 });
 
 test("control mapping remains explicitly deferred", () => {
@@ -42,23 +53,23 @@ test("control mapping remains explicitly deferred", () => {
   assert.deepEqual(registry.mapping?.relationships, []);
 });
 
-test("core app safety and persistence contracts remain present", () => {
-  assert.match(html, /const STORAGE_KEY\s*=\s*"grc_controlroom_sim_v3"/);
-  assert.match(html, /const SCHEMA_VERSION\s*=\s*3/);
-  assert.match(html, /function sanitizeState\s*\(/);
-  assert.match(html, /function loadState\s*\(/);
-  assert.match(html, /function saveState\s*\(/);
-  assert.match(html, /f\.size\s*>\s*1048576/, "JSON import must remain capped at 1 MiB");
-  assert.match(html, /id="langBtn"/, "language toggle must remain available");
-  assert.match(html, /id="themeToggle"/, "theme toggle must remain available");
-  assert.match(html, /id="viewRoot"/, "main view mount point must remain available");
+test("state persistence and replacement use dedicated state modules", () => {
+  assert.match(app, /function sanitizeState\s*\(/);
+  assert.match(app, /function loadState\s*\(/);
+  assert.match(app, /function saveState\s*\(/);
+  assert.match(app, /store\.setState\(/);
+  assert.match(app, /f\.size\s*>\s*1048576/, "JSON import must remain capped at 1 MiB");
+  assert.match(app, /const STORAGE_KEY\s*=\s*"grc_controlroom_sim_v3"/);
+  assert.match(app, /const SCHEMA_VERSION\s*=\s*3/);
 });
 
-test("the app consumes the generated registry instead of maintaining a second copy", async () => {
-  const generated = await readFile(new URL("../data/regulatory-frameworks.js", import.meta.url), "utf8");
-  assert.match(html, /<script src="data\\/regulatory-frameworks\\.js"><\\/script>/);
-  assert.match(html, /const REGULATORY_FRAMEWORKS = window\\.TADREEBBOX_REGULATORY_FRAMEWORKS;/);
-  assert.doesNotMatch(html, /const REGULATORY_FRAMEWORKS = \\[\\s*\\{/);
-  assert.match(generated, /window\\.TADREEBBOX_REGULATORY_FRAMEWORKS = \\[/);
-  assert.match(generated, /"SAMA CSF"/);
+test("core navigation and language controls remain in the document shell", () => {
+  assert.match(html, /id="langBtn"/);
+  assert.match(html, /id="themeToggle"/);
+  assert.match(html, /id="viewRoot"/);
+});
+
+test("content security policy no longer permits inline JavaScript", () => {
+  assert.match(html, /script-src 'self'/);
+  assert.doesNotMatch(html, /script-src[^"]*unsafe-inline/);
 });
