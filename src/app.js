@@ -3,6 +3,9 @@ import { migrateState, UnsupportedSchemaVersionError } from "./state/migrations.
 import { loadRegulatoryFrameworks } from "./modules/regulatory.js";
 import { renderAssetsView } from "./modules/assets.js";
 import { renderRiskView } from "./modules/risks.js";
+import { renderGovView, renderDocsView, renderObligationsView } from "./modules/governance.js";
+import { renderRegulatoryView } from "./modules/regulatory.js";
+import { renderControlsView, renderEvidenceView, renderSamaView, renderPrivacyView, renderAuditView, renderVendorsView, renderContinuityView, renderFinalAssessmentView } from "./modules/assessment.js";
 
 let TODAY = "2026-11-15";
 const STORAGE_KEY = "grc_controlroom_sim_v3";
@@ -633,80 +636,18 @@ function rRisks(root) {
 }
 
 function rGov(root) {
-  const sub = curSub || "org";
-  const tabs = [["org", bi("الهيكل التنظيمي", "Org Chart")], ["com", bi("اللجنة الإشرافية", "Committee")], ["raci", bi("مصفوفة RACI", "RACI")], ["sod", bi("فصل المهام", "SoD")]];
-  let body = "";
-  if (sub === "org") {
-    body = `<div class="card"><div class="org-tree">
-      <div class="org-node ceo"><strong>${esc(t(bi("د. طارق المنصور", "Dr. Tariq Al-Mansour")))}</strong><span>${esc(t(bi("الرئيس التنفيذي", "CEO")))}</span></div>
-      <div class="org-line"></div>
-      <div class="org-row">
-        <div class="org-node conflict"><strong>${esc(t(bi("مدير تقنية المعلومات", "IT Director")))}</strong><span>${esc(t(bi("مسؤول التشغيل", "IT Operations")))}</span></div>
-        <div class="org-node"><strong>${esc(t(bi("هند السليم", "Hind Al-Saleem")))}</strong><span>${esc(t(bi("المراجعة الداخلية", "Internal Audit")))}</span></div>
-      </div>
-      <div class="org-line"></div>
-      <div class="org-node conflict"><strong>${esc(t(bi("خالد الزهراني — الأمن السيبراني", "Khalid Al-Zahrani — Cyber")))}</strong><span>${esc(t(bi("مخالفة 1-2: يرفع لمدير التقنية", "Violation 1-2: reports to IT Director")))}</span></div>
-    </div></div>`;
-  } else if (sub === "com") {
-    body = `<div class="card"><div class="table-wrap"><table><thead><tr><th>${esc(t(bi("العضو", "Member")))}</th><th>${esc(t(bi("العضوية", "Membership")))}</th></tr></thead><tbody>
-      <tr><td>${esc(t(bi("د. طارق المنصور (رئيس)", "Dr. Tariq Al-Mansour (Chair)")))}</td><td><span class="badge blue">${esc(t(bi("دائم", "Permanent")))}</span></td></tr>
-      <tr><td>${esc(t(bi("مدير تقنية المعلومات", "IT Director")))}</td><td><span class="badge blue">${esc(t(bi("دائم", "Permanent")))}</span></td></tr>
-      <tr><td>${esc(t(bi("قائد الأمن السيبراني", "CISO")))}</td><td><span class="badge red">${esc(t(bi("بدعوة فقط (فجوة)", "Invited Only (Gap)")))}</span></td></tr>
-    </tbody></table></div></div>`;
-  } else if (sub === "raci") {
-    body = `<div class="card"><div class="table-wrap"><table><thead><tr><th>${esc(t(bi("النشاط", "Activity")))}</th><th>CEO</th><th>IT</th><th>CISO</th><th>Audit</th><th>${esc(t(bi("الملاحظة", "Flag")))}</th></tr></thead><tbody>
-      <tr><td>${esc(t(bi("اعتماد السياسات", "Policy Approval")))}</td><td>A</td><td>I</td><td>R</td><td>I</td><td><span class="badge green">OK</span></td></tr>
-      <tr><td>${esc(t(bi("خطة الحوادث", "IR Plan")))}</td><td>A</td><td>A</td><td>R</td><td>C</td><td><span class="badge red">${esc(t(bi("اثنان A", "Double A")))}</span></td></tr>
-      <tr><td>${esc(t(bi("المراجعة الدورية للأصول", "Asset Review")))}</td><td>I</td><td>R</td><td>C</td><td>I</td><td><span class="badge red">${esc(t(bi("بلا A", "Zero A")))}</span></td></tr>
-      <tr><td>${esc(t(bi("التدقيق المستقل", "Independent Audit")))}</td><td>I</td><td>A</td><td>C</td><td>R</td><td><span class="badge red">${esc(t(bi("خلل استقلالية", "Independence Flaw")))}</span></td></tr>
-    </tbody></table></div></div>`;
-  } else {
-    body = `<div class="card"><div class="table-wrap"><table><thead><tr><th>${esc(t(bi("المستخدم", "User")))}</th><th>${esc(t(bi("الأدوار", "Roles")))}</th><th>${esc(t(bi("الحالة", "Status")))}</th></tr></thead><tbody>
-      <tr><td>${ltr("m.salem@alezz-training.example")}</td><td>${esc(t(bi("نشر للإنتاج + اعتماد التغيير", "Deploy to Production + Approve Change")))}</td><td><span class="badge red">${esc(t(bi("تعارض SoD", "SoD Conflict")))}</span></td></tr>
-      <tr><td>${ltr("s.omari@alezz-training.example")}</td><td>${esc(t(bi("قائدة GRC", "GRC Lead")))}</td><td><span class="badge green">OK</span></td></tr>
-    </tbody></table></div></div>`;
-  }
-  root.innerHTML = head(bi("الحوكمة والامتثال", "Governance & Compliance"), bi("الحوكمة", "Governance"), bi("الهيكل التنظيمي واللجنة وRACI وفصل المهام.", "Org structure, committee, RACI, and SoD.")) +
-    `<div class="subtabs">${tabs.map(x => `<button class="subtab${sub === x[0] ? " active" : ""}" type="button" data-sub="${x[0]}">${esc(t(x[1]))}</button>`).join("")}</div>${body}`;
+  root.innerHTML = renderGovView({ curSub: curSub, bi: bi, t: t, esc: esc, ltr: ltr, head: head });
   root.querySelectorAll(".subtab").forEach(b => b.onclick = () => { curSub = b.dataset.sub; rGov(root); });
 }
-
 function rDocs(root) {
-  const sub = curSub || "library";
-  let body = "";
-  if (sub === "library") {
-    body = `<div class="card"><div class="table-wrap"><table><thead><tr><th>ID</th><th>${esc(t(bi("الوثيقة", "Document")))}</th><th>${esc(t(bi("النوع", "Type")))}</th><th>${esc(t(bi("اعتمدها", "Approver")))}</th><th>${esc(t(bi("المراجعة القادمة", "Next Review")))}</th><th></th></tr></thead><tbody>
-      ${SEED_DOCS.map(d => `<tr data-rec="${d.id}"><td>${ltr(d.id)}</td><td><strong>${esc(t(d.title))}</strong></td><td>${esc(t(d.type))}</td>
-        <td>${esc(t(d.approver))}</td><td>${d.nextReview < TODAY ? `<span class="badge red">${ltr(d.nextReview)}</span>` : ltr(d.nextReview)}</td>
-        <td><button class="btn sm od" type="button" data-id="${d.id}">${esc(t(bi("فتح", "Read")))}</button></td></tr>`).join("")}
-    </tbody></table></div></div>`;
-  } else {
-    body = `<div class="card"><div class="table-wrap"><table><thead><tr><th>ID</th><th>${esc(t(bi("الضابط", "Control")))}</th><th>${esc(t(bi("السبب", "Reason")))}</th><th>${esc(t(bi("الانتهاء", "Expiry")))}</th><th>${esc(t(bi("الحالة", "Status")))}</th></tr></thead><tbody>
-      ${SEED_EXCEPTIONS.map(e => `<tr data-rec="${e.id}"><td>${ltr(e.id)}</td><td>${ltr(e.ctrl)}</td><td>${esc(t(e.reason))}</td><td>${ltr(e.expiry)}</td>
-        <td>${e.expiry < TODAY ? `<span class="badge red">${esc(t(bi("ساري (منتهي!)", "Active (Expired!)")))}</span>` : `<span class="badge green">${esc(t(bi("ساري", "Active")))}</span>`}</td></tr>`).join("")}
-    </tbody></table></div></div>`;
-  }
-  root.innerHTML = head(bi("الحوكمة والامتثال", "Governance & Compliance"), bi("الوثائق", "Documents"), bi("مكتبة السياسات وسجل الاستثناءات.", "Policy library and exceptions register.")) +
-    `<div class="subtabs"><button class="subtab${sub === "library" ? " active" : ""}" data-sub="library">${esc(t(bi("المكتبة", "Library")))}</button><button class="subtab${sub === "exceptions" ? " active" : ""}" data-sub="exceptions">${esc(t(bi("الاستثناءات", "Exceptions")))}</button></div>${body}`;
+  root.innerHTML = renderDocsView({ curSub: curSub, bi: bi, t: t, esc: esc, ltr: ltr, head: head, SEED_DOCS: SEED_DOCS, TODAY: TODAY, SEED_EXCEPTIONS: SEED_EXCEPTIONS });
   root.querySelectorAll(".subtab").forEach(b => b.onclick = () => { curSub = b.dataset.sub; rDocs(root); });
   root.querySelectorAll(".od").forEach(b => b.onclick = () => { const d = SEED_DOCS.find(x => x.id === b.dataset.id); openModal(`${d.id} · ${t(d.title)}`, `<pre class="artifact" style="direction:${state.lang === "ar" ? "rtl" : "ltr"};text-align:start">${esc(t(d.body))}</pre>`); });
 }
-
 function rObl(root) {
-  const sub = curSub || "register";
-  const body = sub === "register"
-    ? `<div class="card"><p style="margin-top:0;font-size:12.5px">${esc(t(bi("سجل أولي للمراجع التنظيمية. حالات الانطباق مؤقتة ولا تمثل رأياً قانونياً أو تأكيد امتثال.", "Initial regulatory register. Applicability statuses are provisional and are not legal determinations or compliance attestations.")))}</p>
-      <div class="table-wrap"><table><thead><tr><th>ID</th><th>${esc(t(bi("الإطار", "Framework")))}</th><th>${esc(t(bi("الكيان", "Entity")))}</th><th>${esc(t(bi("الحالة", "Status")))}</th><th>${esc(t(bi("السبب / الإجراء التالي", "Rationale / Next Step")))}</th></tr></thead><tbody>
-      ${SEED_OBLIGATIONS.map(o => `<tr data-rec="${o.id}"><td>${ltr(o.id)}</td><td>${ltr(o.fw)}</td><td>${esc(t(o.entity))}</td>
-        <td><span class="badge ${o.status === "Assessment Required" ? "amber" : o.status === "Reference Only" ? "slate" : "blue"}">${esc(t(o.status === "Assessment Required" ? bi("يتطلب التقييم", "Assessment Required") : o.status === "Reference Only" ? bi("مرجع فقط", "Reference Only") : bi("قيد التحقق", "Pending Assessment")))}</span></td>
-        <td>${esc(t(o.just))}</td></tr>`).join("")}</tbody></table></div></div>`
-    : `<div class="card"><div class="empty-state"><h2>${esc(t(bi("الربط بين الأطر مؤجل", "Cross-framework mapping is deferred")))}</h2><p>${esc(t(bi("لم يتم بعد استيراد الضوابط الرسمية أو مطابقتها. سننشئ جدول الربط بعد استخراج كل ضابط والتحقق من رقمه ومصدره ونطاقه.", "No official controls have been imported or cross-mapped yet. The mapping table will be built after each control's identifier, source, and scope are verified.")))}</p></div></div>`;
-  root.innerHTML = head(bi("الحوكمة والامتثال", "Governance & Compliance"), bi("الالتزامات", "Obligations"), bi("سجل أولي للانطباق؛ الربط بين الضوابط مؤجل للمرحلة التالية.", "Initial applicability register; control mapping is deferred.")) +
-    `<div class="subtabs"><button class="subtab${sub === "register" ? " active" : ""}" data-sub="register">${esc(t(bi("سجل الانطباق", "Applicability Register")))}</button><button class="subtab${sub === "map" ? " active" : ""}" data-sub="map">${esc(t(bi("الربط بين الأطر", "Cross-Mapping")))}</button></div>${body}`;
+  root.innerHTML = renderObligationsView({ curSub: curSub, bi: bi, t: t, esc: esc, ltr: ltr, head: head, SEED_OBLIGATIONS: SEED_OBLIGATIONS });
   root.querySelectorAll(".subtab").forEach(b => b.onclick = () => { curSub = b.dataset.sub; rObl(root); });
 }
-
-
 /* ===================== REGULATORY LIBRARY ===================== */
 let regulatoryLoadError = null;
 const REGULATORY_FRAMEWORKS = await loadRegulatoryFrameworks(bi).catch(error => {
@@ -716,233 +657,49 @@ const REGULATORY_FRAMEWORKS = await loadRegulatoryFrameworks(bi).catch(error => 
 });
 
 function rRegulatory(root) {
-  const sub = curSub || "frameworks";
-  if (!REGULATORY_FRAMEWORKS.length) {
-    root.innerHTML = head(bi("الحوكمة والامتثال", "Governance & Compliance"), bi("المكتبة التنظيمية", "Regulatory Library"), bi("تعذر تحميل سجل الأطر التنظيمية.", "The framework registry could not be loaded.")) +
-      `<div class="notice"><strong>${esc(t(bi("المكتبة غير متاحة حالياً.", "Registry temporarily unavailable.")))}</strong><p>${esc(t(bi("تحقق من اتصالك ثم أعد تحميل الصفحة. لم يتم إنشاء سجلات بديلة.", "Check your connection and reload. No replacement framework records were generated.")))}</p></div>`;
-    return;
-  }
-  const statusBadge = (status) => status === "In Force" ? "green" : status === "Verified" ? "blue" : "amber";
-  let body = "";
-  if (sub === "frameworks") {
-    body = `<div class="reg-grid">${REGULATORY_FRAMEWORKS.map(f => `<article class="card reg-card" data-rec="${f.id}">
-      <div class="reg-card-top"><span class="badge ${statusBadge(f.status)}">${esc(f.status)}</span><span class="ltr-token">${esc(f.acronym)}</span></div>
-      <h2>${esc(t(f.title))}</h2><p class="reg-authority">${esc(f.authority)} · ${esc(t(f.kind))}</p>
-      <div class="reg-meta"><span>${esc(t(bi("الإصدار", "Version")))}</span><strong>${esc(f.version)}</strong></div>
-      <p class="reg-summary">${esc(t(f.applicability))}</p>
-      <div class="reg-actions"><button class="btn sm primary reg-detail" data-id="${f.id}">${esc(t(bi("تفاصيل المصدر والانطباق", "Source & Scope Details")))}</button><a class="btn sm" href="${esc(f.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(t(bi("المصدر الرسمي", "Official Source")))} ↗</a></div>
-    </article>`).join("")}</div>`;
-  } else if (sub === "sources") {
-    body = `<div class="card"><div class="table-wrap"><table><thead><tr><th>${esc(t(bi("المرجع", "Reference")))}</th><th>${esc(t(bi("الجهة", "Authority")))}</th><th>${esc(t(bi("نوع المصدر", "Source Type")))}</th><th>${esc(t(bi("آخر تحديث معلن", "Published Update")))}</th><th>${esc(t(bi("تحققنا في", "Verified On")))}</th><th>${esc(t(bi("الحالة", "Status")))}</th><th></th></tr></thead><tbody>
-      ${REGULATORY_FRAMEWORKS.map(f => `<tr data-rec="${f.id}"><td><strong>${esc(f.acronym)}</strong><div class="reg-small">${esc(t(f.title))}</div></td><td>${esc(f.authority)}</td><td>${esc(t(f.kind))}</td><td>${esc(f.sourceUpdated || "—")}</td><td>${esc(f.verifiedOn)}</td><td><span class="badge ${statusBadge(f.status)}">${esc(f.status)}</span></td><td><a href="${esc(f.documentUrl)}" target="_blank" rel="noopener noreferrer">${esc(t(bi("فتح الوثيقة", "Open document")))} ↗</a></td></tr>`).join("")}
-      </tbody></table></div><p class="reg-footnote">${esc(t(bi("تاريخ التحقق هو تاريخ مراجعة الروابط والنطاق في هذا الإصدار، وليس تاريخ اعتماد قانوني أو ضمان عدم صدور تحديث لاحق.", "Verification date records this release's source check; it is not legal approval or a guarantee that no later update exists.")))}</p></div>`;
-  } else {
-    const rows = [
-      {id:"NCA-ECC-2024", level:bi("مشروط / غير محسوم", "Conditional / Undetermined"), why:bi("تحقق من صفة الجهة الحكومية التابعة أو ملكية/تشغيل/استضافة CNI.", "Verify government affiliation or CNI ownership, operation, or hosting.")},
-      {id:"NCA-CCC-2024", level:bi("مشروط / غير محسوم", "Conditional / Undetermined"), why:bi("تحقق من دور CSP/CST ومن وقوع الطرف ضمن نطاق CCC، لا من مجرد وجود خدمة سحابية.", "Verify CSP/CST role and whether the party is in CCC scope, not merely whether cloud is used.")},
-      {id:"SAMA-CSF-2017", level:bi("مرجع فقط – ليس التزامًا مفترضًا", "Reference only – not presumed applicable"), why:bi("لا يوجد افتراض بأن شركة العز عضو خاضع لإشراف ساما.", "No assumption that AlEzz is a SAMA-regulated Member Organization.")},
-      {id:"SA-PDPL", level:bi("يتطلب تقييمًا", "Assessment required"), why:bi("حدد أنشطة معالجة البيانات الشخصية، مكان المعالجة، وأدوار المتحكم والمعالج والاستثناءات.", "Identify personal-data processing, location, controller/processor roles, and exclusions.")}
-    ];
-    body = `<div class="card"><div class="notice"><strong>${esc(t(bi("لا توجد نتيجة انطباق نهائية بعد.", "No final applicability decision yet.")))}</strong><p>${esc(t(bi("هذه مصفوفة فرز أولي لسيناريو شركة العز، وليست رأيًا قانونيًا. يجب توثيق أدلة كل قرار قبل تحويل الحالة إلى Applicable أو Not Applicable.", "This is an initial triage for the AlEzz scenario, not a legal opinion. Evidence must support each decision before changing a status to Applicable or Not Applicable.")))}</p></div>
-      <div class="table-wrap"><table><thead><tr><th>${esc(t(bi("الإطار", "Framework")))}</th><th>${esc(t(bi("الحالة الأولية", "Initial Status")))}</th><th>${esc(t(bi("ما يجب التحقق منه", "What to Verify")))}</th></tr></thead><tbody>${rows.map(r => {const f=REGULATORY_FRAMEWORKS.find(x=>x.id===r.id);return `<tr><td><strong>${esc(f.acronym)}</strong></td><td><span class="badge amber">${esc(t(r.level))}</span></td><td>${esc(t(r.why))}</td></tr>`}).join("")}</tbody></table></div>
-      <p class="reg-footnote">${esc(t(bi("الحالة الأولية لا تُستخدم لإصدار تقرير امتثال أو اعتماد رسمي.", "Initial statuses must not be used to issue a compliance or certification report.")))}</p></div>`;
-  }
-  root.innerHTML = head(bi("الحوكمة والامتثال", "Governance & Compliance"), bi("المكتبة التنظيمية", "Regulatory Library"), bi("مصادر رسمية، إصدارات، ونطاق انطباق قبل استيراد أي ضابط.", "Official sources, versions, and applicability before importing any controls.")) +
-    `<div class="reg-intro"><div><strong>${esc(t(bi("TadreebBox Regulatory Library", "TadreebBox Regulatory Library")))}</strong><p>${esc(t(bi("مرجع مركزي للأطر واللوائح. لا يتضمن هذا الإصدار كتالوج ضوابط رسمية أو Mapping بين الأطر.", "A central registry for frameworks and regulations. This release contains no official control catalog or cross-framework mapping.")))}</p></div><div class="reg-stats"><span><b>4</b> ${esc(t(bi("أطر مسجلة", "Frameworks")))}</span><span><b>0</b> ${esc(t(bi("ضوابط مستوردة", "Controls imported")))}</span></div></div>
-    <div class="subtabs"><button class="subtab${sub === "frameworks" ? " active" : ""}" data-sub="frameworks">${esc(t(bi("الأطر", "Frameworks")))}</button><button class="subtab${sub === "sources" ? " active" : ""}" data-sub="sources">${esc(t(bi("سجل المصادر", "Source Register")))}</button><button class="subtab${sub === "applicability" ? " active" : ""}" data-sub="applicability">${esc(t(bi("مصفوفة الانطباق", "Applicability")))}</button></div>${body}`;
+  root.innerHTML = renderRegulatoryView({ curSub: curSub, bi: bi, t: t, esc: esc, head: head, REGULATORY_FRAMEWORKS: REGULATORY_FRAMEWORKS });
   root.querySelectorAll(".subtab").forEach(b => b.onclick = () => { curSub = b.dataset.sub; rRegulatory(root); });
   root.querySelectorAll(".reg-detail").forEach(b => b.onclick = () => { const f = REGULATORY_FRAMEWORKS.find(x => x.id === b.dataset.id); openModal(`${f.acronym} · ${t(f.title)}`, `<div class="reg-modal"><p><strong>${esc(t(bi("الجهة المصدرة", "Issuing authority")))}:</strong> ${esc(f.authority)}</p><p><strong>${esc(t(bi("الإصدار", "Version")))}:</strong> ${esc(f.version)}</p><p><strong>${esc(t(bi("نطاق الانطباق بحسب المصدر", "Source applicability scope")))}:</strong> ${esc(t(f.applicability))}</p><p><strong>${esc(t(bi("ملاحظة TadreebBox", "TadreebBox note")))}:</strong> ${esc(t(f.note))}</p><p><strong>${esc(t(bi("تاريخ التحقق", "Verified on")))}:</strong> ${esc(f.verifiedOn)}</p><p><a href="${esc(f.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(t(bi("صفحة الجهة الرسمية", "Official authority page")))} ↗</a></p><p><a href="${esc(f.documentUrl)}" target="_blank" rel="noopener noreferrer">${esc(t(bi("الوثيقة / المرجع", "Document / reference")))} ↗</a></p></div>`); });
 }
-
 function rCtrls(root) {
-  const sub = curSub || "library";
-  let body = "";
-  if (sub === "library") {
-    const list = SEED_CONTROLS.filter(c => !ctrlQuery || (c.id + t(c.title)).toLowerCase().includes(ctrlQuery.toLowerCase()));
-    body = `<div class="card"><div class="filters"><input class="field" id="cq" placeholder="${esc(t(bi("بحث برمز الضابط (مثل 2-12-3-5)...", "Search control code...")))}" value="${esc(ctrlQuery)}" style="min-width:240px"></div>
-      <div class="table-wrap"><table><thead><tr><th>${esc(t(bi("الرمز", "Code")))}</th><th>${esc(t(bi("المجال", "Domain")))}</th><th>${esc(t(bi("الضابط", "Control")))}</th><th>${esc(t(bi("الدليل", "EV")))}</th></tr></thead><tbody>
-      ${list.map(c => `<tr data-rec="${c.id}"><td>${ltr(c.id)}</td><td>${esc(t(c.dom))}</td><td><strong>${esc(t(c.title))}</strong></td><td>${c.ev ? `<button class="btn sm jev" data-ev="${c.ev}">${ltr(c.ev)}</button>` : "—"}</td></tr>`).join("")}
-      </tbody></table></div></div>`;
-  } else if (sub === "assess") {
-    body = `<div class="card"><div class="table-wrap"><table><thead><tr><th>${esc(t(bi("الضابط", "Control")))}</th><th>${esc(t(bi("تقييم المالك", "Self-Claim")))}</th><th>${esc(t(bi("التحقق", "Verified")))}</th><th>${esc(t(bi("الدليل", "EV")))}</th></tr></thead><tbody>
-      ${SEED_CONTROLS.map(c => { const s = state.ctrls[c.id]; return `<tr><td>${ltr(c.id)} · ${esc(t(c.title))}</td><td><span class="badge slate">${esc(c.self)}</span></td>
-        <td><select class="field cst" data-id="${c.id}"><option value="unassessed"${s.st==="unassessed"?" selected":""}>${esc(t(bi("غير مقيم", "Unassessed")))}</option><option value="implemented"${s.st==="implemented"?" selected":""}>${esc(t(bi("مطبق كلياً", "Implemented")))}</option><option value="partial"${s.st==="partial"?" selected":""}>${esc(t(bi("مطبق جزئياً", "Partial")))}</option><option value="not"${s.st==="not"?" selected":""}>${esc(t(bi("غير مطبق", "Not Implemented")))}</option><option value="na"${s.st==="na"?" selected":""}>${esc(t(bi("لا ينطبق", "N/A")))}</option></select></td>
-        <td>${s.ev ? ltr(s.ev) : "—"}</td></tr>`; }).join("")}
-    </tbody></table></div></div>`;
-  } else {
-    body = `<div class="card"><h2>${esc(t(bi("منهجية التقييم ومعايير قبول الأدلة", "Methodology & Evidence Rules")))}</h2>
-      <ul style="font-size:13px;line-height:1.8;padding-inline-start:20px">
-        <li>${esc(t(bi("مطبق كلياً = 1 (يتطلب دليلاً مقبولاً، وبدونه يساوي 0).", "Implemented = 1 (requires valid evidence; otherwise scores 0).")))}</li>
-        <li>${esc(t(bi("مطبق جزئياً = 0.5 | غير مطبق = 0 | لا ينطبق = يُستبعد فقط مع مبرر مكتوب.", "Partial = 0.5 | Not Implemented = 0 | N/A = excluded only when justified.")))}</li>
-        <li>${esc(t(bi("شروط الدليل المقبول: تاريخ واضح + اسم النظام + مصدر موثوق + مطابقة النطاق.", "Evidence criteria: clear date + system name + verifiable source + full scope match.")))}</li>
-      </ul></div>`;
-  }
-  root.innerHTML = head(bi("الحوكمة والامتثال", "Governance & Compliance"), bi("الضوابط", "Controls"), bi("مكتبة أمثلة الضوابط التدريبية ومنهجية التقييم والتقييم الذاتي.", "Illustrative training controls, methodology, and self-assessment; not imported from official frameworks.")) +
-    `<div class="subtabs"><button class="subtab${sub === "library" ? " active" : ""}" data-sub="library">${esc(t(bi("مكتبة أمثلة الضوابط التدريبية", "Illustrative Controls Library")))}</button><button class="subtab${sub === "method" ? " active" : ""}" data-sub="method">${esc(t(bi("منهجية التقييم", "Methodology")))}</button><button class="subtab${sub === "assess" ? " active" : ""}" data-sub="assess">${esc(t(bi("التقييم الذاتي", "Self-Assessment")))}</button></div>${body}`;
+  root.innerHTML = renderControlsView({ curSub: curSub, ctrlQuery: ctrlQuery, SEED_CONTROLS: SEED_CONTROLS, state: state, bi: bi, t: t, esc: esc, ltr: ltr, head: head });
   root.querySelectorAll(".subtab").forEach(b => b.onclick = () => { curSub = b.dataset.sub; rCtrls(root); });
   const cq = document.getElementById("cq"); if (cq) cq.oninput = e => { ctrlQuery = e.target.value; rCtrls(root); };
   root.querySelectorAll(".jev").forEach(b => b.onclick = () => navigate("evidence", "", b.dataset.ev));
   root.querySelectorAll(".cst").forEach(s => s.onchange = () => { state.ctrls[s.dataset.id].st = s.value; saveState(); });
 }
-
 function rEv(root) {
-  const list = SEED_EVIDENCE.filter(e => !evQuery || (e.id + t(e.name) + e.ctrl).toLowerCase().includes(evQuery.toLowerCase()));
-  root.innerHTML = head(bi("الضمان", "Assurance"), bi("الأدلة", "Evidence Vault"), bi("فحص الأدلة المرفوعة والتأكد من التاريخ والنظام والمصدر.", "Inspect artifacts for date, system, source, and completeness.")) + `
-    <div class="card"><div class="filters"><input class="field" id="eq" placeholder="${esc(t(bi("بحث برقم الدليل EV-...", "Search EV-...")))}" value="${esc(evQuery)}"></div>
-      <div class="table-wrap"><table><thead><tr><th>ID</th><th>${esc(t(bi("الدليل", "Artifact")))}</th><th>${esc(t(bi("الضابط", "Control")))}</th><th>${esc(t(bi("النظام", "System")))}</th><th>${esc(t(bi("التاريخ", "Date")))}</th><th>${esc(t(bi("الحالة", "Status")))}</th><th></th></tr></thead><tbody>
-      ${list.map(e => `<tr data-rec="${e.id}"><td>${ltr(e.id)}</td><td><strong>${esc(t(e.name))}</strong></td><td>${ltr(e.ctrl)}</td><td>${ltr(e.sys)}</td><td>${e.date ? ltr(e.date) : `<span class="badge red">${esc(t(bi("ناقص", "Missing")))}</span>`}</td>
-        <td><span class="badge ${e.valid ? "green" : "red"}">${esc(t(e.valid ? bi("صالح للفحص", "Inspectable") : bi("ضعيف/مرفوض", "Weak/Rejected")))}</span></td>
-        <td><button class="btn sm oev" data-id="${e.id}">${esc(t(bi("معاينة", "Preview")))}</button></td></tr>`).join("")}
-      </tbody></table></div></div>`;
+  root.innerHTML = renderEvidenceView({ evQuery: evQuery, SEED_EVIDENCE: SEED_EVIDENCE, bi: bi, t: t, esc: esc, ltr: ltr, head: head });
   document.getElementById("eq").oninput = e => { evQuery = e.target.value; rEv(root); };
   root.querySelectorAll(".oev").forEach(b => b.onclick = () => { const e = SEED_EVIDENCE.find(x => x.id === b.dataset.id); openModal(`${e.id} · ${t(e.name)}`, `<pre class="artifact">${esc(e.text)}</pre>`); });
 }
-
 function rSama(root) {
-  const sub = curSub || "assess";
-  let body = sub === "levels"
-    ? `<div class="card"><h2>${esc(t(bi("مستويات النضج 0–5 (تمرين تعليمي؛ الحد الأدنى 3 للمنشآت الأعضاء)", "Maturity Levels 0–5 (learning exercise; Level 3 minimum for Member Organizations)")))}</h2>
-      <p style="font-size:13px">${esc(t(bi("المستوى 0 غير موجود | 1 عشوائي | 2 قابل للتكرار جزئياً | 3 معرّف ومنفذ باستمرار (الهدف) | 4 مُدار بالمؤشرات | 5 محسّن آلياً.", "L0 None | L1 Ad-hoc | L2 Repeatable | L3 Defined (Target) | L4 Managed | L5 Optimized.")))}</p></div>`
-    : `<div class="card"><div class="filters"><button class="btn primary sm" id="chkSama">${esc(t(bi("تحقق من الإجابات", "Check Answers")))}</button></div>
-      <div class="table-wrap"><table><thead><tr><th>${esc(t(bi("المجال", "Subdomain")))}</th><th>${esc(t(bi("وصف الوضع الحالي", "Interview Narrative")))}</th><th>${esc(t(bi("المستوى", "Level")))}</th></tr></thead><tbody>
-      ${SEED_SAMA.map(s => `<tr><td><strong>${esc(t(s.dom))}</strong></td><td style="font-size:12.5px">${esc(t(s.desc))}</td>
-        <td><select class="field ssel" data-id="${s.id}"><option value="">—</option>${[0,1,2,3,4,5].map(v => `<option value="${v}"${state.sama[s.id]===v?" selected":""}>${v}</option>`).join("")}</select>
-        ${state.sama[s.id] !== "" && state.sama[s.id] < 3 ? `<span class="badge red">${esc(t(bi("دون الهدف", "< L3")))}</span>` : ""}</td></tr>`).join("")}
-      </tbody></table></div></div>`;
-  root.innerHTML = head(bi("الضمان", "Assurance"), bi("مختبر مرجعي لإطار SAMA CSF", "SAMA CSF Reference Lab"), bi("تمرين تعليمي مستقل؛ لا يفترض خضوع شركة العز لإشراف ساما.", "Standalone learning exercise; does not imply AlEzz is SAMA-regulated.")) +
-    `<div class="subtabs"><button class="subtab${sub === "assess" ? " active" : ""}" data-sub="assess">${esc(t(bi("تقييم النضج", "Assessment")))}</button><button class="subtab${sub === "levels" ? " active" : ""}" data-sub="levels">${esc(t(bi("مستويات النضج", "Levels")))}</button></div>${body}`;
+  root.innerHTML = renderSamaView({ curSub: curSub, SEED_SAMA: SEED_SAMA, state: state, bi: bi, t: t, esc: esc, head: head });
   root.querySelectorAll(".subtab").forEach(b => b.onclick = () => { curSub = b.dataset.sub; rSama(root); });
   root.querySelectorAll(".ssel").forEach(s => s.onchange = () => { state.sama[s.dataset.id] = s.value === "" ? "" : Number(s.value); saveState(); rSama(root); });
   const cs = document.getElementById("chkSama"); if (cs) cs.onclick = () => { const ok = SEED_SAMA.filter(s => state.sama[s.id] === s.exp).length; toast(`${ok} / 5 ${t(bi("إجابات صحيحة (3 مجالات دون الهدف التدريبي).", "correct (3 below the illustrative target)."))}`, ok === 5 ? "ok" : "warn"); };
 }
-
 function rPrivacy(root) {
-  const sub = curSub || "ropa";
-  let body = sub === "ropa"
-    ? `<div class="card"><div class="table-wrap"><table><thead><tr><th>ID</th><th>${esc(t(bi("النشاط", "Activity")))}</th><th>${esc(t(bi("الحفظ المسجل / السياسة", "Ret / Policy")))}</th><th>${esc(t(bi("نقل دولي / TIA", "Cross-Border / TIA")))}</th><th>${esc(t(bi("حساسة", "Sensitive")))}</th></tr></thead><tbody>
-      ${SEED_ROPA.map(p => `<tr data-rec="${p.id}"><td>${ltr(p.id)}</td><td>${esc(t(p.act))}</td>
-        <td>${t(p.ret) !== t(p.pol) ? `<span class="badge red">${esc(t(p.ret))} / ${esc(t(p.pol))}</span>` : `${esc(t(p.ret))}`}</td>
-        <td>${p.xb && !p.tia ? `<span class="badge red">${esc(t(bi("نعم — بدون TIA", "Yes — No TIA")))}</span>` : esc(t(p.xb ? bi("نعم", "Yes") : bi("لا", "No")))}</td>
-        <td>${p.id === "PRV-04" ? `<span class="badge red">${esc(t(bi("نعم (بيانات صحية)", "Yes (Health Data)")))}</span>` : esc(t(p.sens ? bi("نعم", "Yes") : bi("لا", "No")))}</td></tr>`).join("")}
-      </tbody></table></div></div>`
-    : `<div class="card" data-rec="INC-2026-114"><h2>${ltr("INC-2026-114")} — ${esc(t(bi("حادثة تسرب بيانات", "Data Breach Incident")))}</h2>
-      <p style="font-size:13px">${esc(t(bi("وقت الاكتشاف:", "Discovered:")))} ${ltr("2026-11-10 14:00 (+03:00)")} · <span class="badge red">${esc(t(bi("متأخرة حسب تاريخ المحاكاة", "Overdue against simulation date")))}</span></p>
-      <div class="filters"><input class="field" id="bi" placeholder="YYYY-MM-DD HH:MM" value="${esc(state.breachAns)}"><button class="btn primary sm" id="bchk">${esc(t(bi("تحقق من الموعد", "Check Deadline")))}</button></div></div>`;
-  root.innerHTML = head(bi("الضمان", "Assurance"), bi("الخصوصية", "Privacy"), bi("سجل أنشطة المعالجة وموعد الإبلاغ خلال 72 ساعة.", "RoPA and 72-hour breach deadline.")) +
-    `<div class="subtabs"><button class="subtab${sub === "ropa" ? " active" : ""}" data-sub="ropa">${esc(t(bi("سجل المعالجة", "RoPA")))}</button><button class="subtab${sub === "incidents" ? " active" : ""}" data-sub="incidents">${esc(t(bi("الحوادث", "Incidents")))}</button></div>${body}`;
+  root.innerHTML = renderPrivacyView({ curSub: curSub, SEED_ROPA: SEED_ROPA, state: state, bi: bi, t: t, esc: esc, ltr: ltr, head: head });
   root.querySelectorAll(".subtab").forEach(b => b.onclick = () => { curSub = b.dataset.sub; rPrivacy(root); });
   const bc = document.getElementById("bchk"); if (bc) bc.onclick = () => { state.breachAns = document.getElementById("bi").value.trim(); saveState(); toast(state.breachAns.startsWith("2026-11-13 14:00") ? t(bi("صحيح! 2026-11-13 14:00 (متأخرة يومين).", "Correct! 2026-11-13 14:00 (overdue).")) : t(bi("أضف 72 ساعة إلى 2026-11-10 14:00.", "Add 72h to 2026-11-10 14:00.")), state.breachAns.startsWith("2026-11-13 14:00") ? "ok" : "err"); };
 }
-
 function rAudit(root) {
-  const sub = curSub || "wp1";
-  let body = "";
-  if (sub === "wp1") {
-    body = `<div class="card" data-rec="WP-01"><div class="table-wrap"><table><thead><tr><th>${esc(t(bi("الموظف", "Emp")))}</th><th>${esc(t(bi("آخر يوم عمل", "Last Day")))}</th><th>${esc(t(bi("تعطيل الحساب", "Disabled")))}</th><th>${esc(t(bi("الفرق", "Delta")))}</th></tr></thead><tbody>
-      ${SEED_WP1.map(r => { const d = daysBetween(r.last, r.dis); return `<tr><td>${ltr(r.emp)}</td><td>${ltr(r.last)}</td><td>${ltr(r.dis)}</td><td>${d > 1 ? `<span class="badge red">${ltr(d + "d")}</span>` : `<span class="badge green">${ltr(d + "d")}</span>`}</td></tr>`; }).join("")}
-    </tbody></table></div></div>`;
-  } else if (sub === "wp2") {
-    body = `<div class="card" data-rec="WP-02"><div class="table-wrap"><table><thead><tr><th>ID</th><th>${esc(t(bi("الاعتماد", "Approved")))}</th><th>${esc(t(bi("التنفيذ", "Deployed")))}</th><th>${esc(t(bi("النتيجة", "Result")))}</th></tr></thead><tbody>
-      ${SEED_WP2.map(r => { const bad = !r.app || r.app > r.dep; return `<tr><td>${ltr(r.id)}</td><td>${r.app ? ltr(r.app) : "—"}</td><td>${ltr(r.dep)}</td><td>${bad ? `<span class="badge red">${esc(t(bi("استثناء", "Exception")))}</span>` : `<span class="badge green">OK</span>`}</td></tr>`; }).join("")}
-    </tbody></table></div></div>`;
-  } else if (sub === "wp3") {
-    const ov = daysBetween("2026-09-13", TODAY);
-    body = `<div class="card" data-rec="WP-03"><table class="kv-table"><tbody>
-      <tr><th>${esc(t(bi("السياسة DOC-03", "Policy DOC-03")))}</th><td>${esc(t(bi("كل 90 يوماً", "Every 90 days")))}</td></tr>
-      <tr><th>${esc(t(bi("آخر اختبار", "Last Test")))}</th><td>${ltr("2026-06-15")}</td></tr>
-      <tr><th>${esc(t(bi("الموعد المستحق", "Due Date")))}</th><td>${ltr("2026-09-13")} — <span class="badge red">${ltr(ov)} ${esc(t(bi("يوم تأخير", "days overdue")))}</span></td></tr>
-    </tbody></table></div>`;
-  } else {
-    const opts = [["Criteria", bi("المعيار", "Criteria")], ["Condition", bi("الحالة", "Condition")], ["Cause", bi("السبب", "Cause")], ["Impact", bi("الأثر", "Impact")], ["Recommendation", bi("التوصية", "Recommendation")]];
-    body = `<div class="card"><div class="filters"><button class="btn primary sm" id="chkF">${esc(t(bi("فحص التصنيف", "Check Labels")))}</button></div>
-      ${SEED_FINDING.map((f, i) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--border);border-radius:8px;margin-block-end:8px;flex-wrap:wrap">
-        <div style="flex:1;min-width:220px;font-size:12.5px"><strong>${i + 1}.</strong> ${esc(t(f.text))}</div>
-        <select class="field fsel" data-id="${f.id}"><option value="">—</option>${opts.map(o => `<option value="${o[0]}"${state.find[f.id]===o[0]?" selected":""}>${esc(t(o[1]))}</option>`).join("")}</select>
-      </div>`).join("")}</div>`;
-  }
-  root.innerHTML = head(bi("الضمان", "Assurance"), bi("التدقيق", "Audit"), bi("أوراق العمل WP-01 إلى WP-03 ومسودة الملاحظة.", "Workpapers WP-01..WP-03 and 5-part draft finding.")) +
-    `<div class="subtabs"><button class="subtab${sub==="wp1"?" active":""}" data-sub="wp1">WP-01</button><button class="subtab${sub==="wp2"?" active":""}" data-sub="wp2">WP-02</button><button class="subtab${sub==="wp3"?" active":""}" data-sub="wp3">WP-03</button><button class="subtab${sub==="draft"?" active":""}" data-sub="draft">${esc(t(bi("مسودة الملاحظة", "Draft Finding")))}</button></div>${body}`;
+  root.innerHTML = renderAuditView({ curSub: curSub, SEED_WP1: SEED_WP1, SEED_WP2: SEED_WP2, SEED_FINDING: SEED_FINDING, state: state, TODAY: TODAY, daysBetween: daysBetween, bi: bi, t: t, esc: esc, ltr: ltr, head: head });
   root.querySelectorAll(".subtab").forEach(b => b.onclick = () => { curSub = b.dataset.sub; rAudit(root); });
   root.querySelectorAll(".fsel").forEach(s => s.onchange = () => { state.find[s.dataset.id] = s.value; saveState(); });
   const cf = document.getElementById("chkF"); if (cf) cf.onclick = () => { const ok = SEED_FINDING.filter(f => state.find[f.id] === f.ans).length; toast(`${ok} / 5 ${t(bi("تصنيفات صحيحة.", "labels correct."))}`, ok === 5 ? "ok" : "warn"); };
 }
-
 function rVendors(root) {
-  root.innerHTML = head(bi("الضمان", "Assurance"), bi("الموردين", "Vendors"), bi("مراجعة الفئات والعقود وموقع تقديم الخدمة 4-1-3-2.", "Tiering, contracts, risk dates, and 4-1-3-2 SOC location."),
-    `<span class="badge red">${esc(t(bi("بوابة الموردين: موقوفة (V-05)", "Handover Gate: Blocked (V-05)")))}</span>`) + `
-    <div class="card"><div class="table-wrap"><table><thead><tr><th>ID</th><th>${esc(t(bi("المورد", "Vendor")))}</th><th>${esc(t(bi("الموقع", "Location")))}</th><th>${esc(t(bi("الفئة", "Tier")))}</th><th>${esc(t(bi("التوقيع / التقييم", "Signed / Risk")))}</th><th>${esc(t(bi("بنود العقد", "Clauses")))}</th></tr></thead><tbody>
-      ${SEED_VENDORS.map(v => `<tr data-rec="${v.id}"><td>${ltr(v.id)}</td><td><strong>${esc(t(v.name))}</strong><div style="font-size:11px;color:var(--muted)">${esc(t(v.svc))}</div></td>
-        <td>${v.id === "V-05" ? `<span class="badge red">${esc(t(v.loc))}</span>` : esc(t(v.loc))}</td>
-        <td><select class="field vts" data-id="${v.id}"><option value="1"${state.vTier[v.id]==="1"?" selected":""}>Tier 1</option><option value="2"${state.vTier[v.id]==="2"?" selected":""}>Tier 2</option><option value="3"${state.vTier[v.id]==="3"?" selected":""}>Tier 3</option></select></td>
-        <td>${ltr(v.signed)}<br>${v.risk > v.signed ? `<span class="badge red">${ltr(v.risk)}</span>` : ltr(v.risk)}</td>
-        <td><span class="badge ${v.breach ? "green" : "red"}">${esc(t(v.breach ? bi("مكتمل", "Complete") : bi("بند مفقود", "Missing SLA")))}</span></td></tr>`).join("")}
-    </tbody></table></div></div>`;
+  root.innerHTML = renderVendorsView({ SEED_VENDORS: SEED_VENDORS, state: state, bi: bi, t: t, esc: esc, ltr: ltr, head: head });
   root.querySelectorAll(".vts").forEach(s => s.onchange = () => { state.vTier[s.dataset.id] = s.value; saveState(); });
 }
-
 function rCont(root) {
-  const sub = curSub || "bia";
-  const body = sub === "bia"
-    ? `<div class="card"><div class="table-wrap"><table><thead><tr><th>ID</th><th>${esc(t(bi("العملية", "Process")))}</th><th>MTPD</th><th>RTO</th><th>RPO</th><th>${esc(t(bi("النسخ", "Backup")))}</th><th>${esc(t(bi("الفحص", "Check")))}</th></tr></thead><tbody>
-      ${SEED_BIA.map(b => `<tr data-rec="${b.id}"><td>${ltr(b.id)}</td><td>${esc(t(b.name))}</td><td>${ltr(b.mtpd+"h")}</td><td>${ltr(b.rto+"h")}</td><td>${ltr(b.rpo+"h")}</td><td>${ltr(b.bkp+"h")}</td>
-        <td>${b.rto > b.mtpd ? `<span class="badge red">RTO &gt; MTPD</span>` : b.bkp > b.rpo ? `<span class="badge red">Bkp &gt; RPO</span>` : `<span class="badge green">OK</span>`}</td></tr>`).join("")}
-      </tbody></table></div></div>`
-    : `<div class="card"><div class="table-wrap"><table><thead><tr><th>${esc(t(bi("النظام", "System")))}</th><th>${esc(t(bi("التاريخ", "Date")))}</th><th>RTO</th><th>${esc(t(bi("الفعلي", "Actual")))}</th><th>${esc(t(bi("النتيجة", "Result")))}</th></tr></thead><tbody>
-      ${SEED_DR.map(d => `<tr><td>${esc(t(d.sys))}</td><td>${ltr(d.date)}</td><td>${ltr(d.rto+"h")}</td><td>${ltr(d.actual+"h")}</td><td><span class="badge ${d.ok?"green":"red"}">${esc(t(d.ok?bi("نجاح","Pass"):bi("فشل","Fail")))}</span></td></tr>`).join("")}
-      </tbody></table></div></div>`;
-  root.innerHTML = head(bi("الضمان", "Assurance"), bi("الاستمرارية", "Continuity"), bi("تحليل أثر الأعمال واختبار التعافي.", "BIA consistency and DR test log.")) +
-    `<div class="subtabs"><button class="subtab${sub==="bia"?" active":""}" data-sub="bia">${esc(t(bi("تحليل أثر الأعمال", "BIA")))}</button><button class="subtab${sub==="dr"?" active":""}" data-sub="dr">${esc(t(bi("اختبار التعافي", "DR Test")))}</button></div>${body}`;
+  root.innerHTML = renderContinuityView({ curSub: curSub, SEED_BIA: SEED_BIA, SEED_DR: SEED_DR, bi: bi, t: t, esc: esc, ltr: ltr, head: head });
   root.querySelectorAll(".subtab").forEach(b => b.onclick = () => { curSub = b.dataset.sub; rCont(root); });
 }
-
 function rFinal(root) {
-  const score = state.finalSubmitted ? SEED_FINAL.filter(f => state.fa[f.id].st === f.exp).length : 0;
-  const cm = calcCtrlMetrics();
-  const highOpen = SEED_RISKS.filter(r => r.status === "Open" && r.l * r.i >= 10).length;
-  const signoffReady = state.finalSubmitted && score === 11 && cm.warn === 0 && cm.gaps === 0;
-  const signoffState = signoffReady ? "ready" : (state.finalSubmitted ? "review" : "blocked");
-  const signoffLabel = signoffReady ? bi("جاهز للمراجعة الإدارية", "Ready for management review")
-    : state.finalSubmitted ? bi("يتطلب معالجة فجوات", "Gaps require remediation") : bi("مسودة — بانتظار الإرسال", "Draft — pending submission");
-  root.innerHTML = head(bi("التقييم", "Assessment"), bi("التقييم النهائي", "Final Assessment"), bi("مراجعة 11 ضابطاً وملخص جاهزية الإدارة.", "11-control verification and management readiness summary."),
-    `<button class="btn primary" id="subFinal">${esc(t(bi("إرسال التقييم", "Submit Assessment")))}</button>`) +
-    `<div class="card signoff-card">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
-        <div><div class="eyebrow" style="font-size:10px;color:var(--teal)">${esc(t(bi("اعتماد جاهزية الإدارة", "BOARD READINESS SIGN-OFF")))}</div>
-        <h2 style="margin:5px 0">${esc(t(bi("ملخص اعتماد التقييم", "Assessment Sign-off Summary")))}</h2>
-        <p style="margin:0;font-size:12px;color:var(--muted)">${esc(t(bi("مخرج إداري تجريبي — لا يمثل شهادة امتثال أو رأياً تدقيقياً.", "Demo management artifact — not a compliance certificate or audit opinion.")))}</p></div>
-        <span class="signoff-status ${signoffState}">${signoffReady ? "✓ " : "● "}${esc(t(signoffLabel))}</span>
-      </div>
-      <div class="grid-4" style="margin-top:14px">
-        <div class="kpi"><span>${esc(t(bi("نتيجة التقييم", "Assessment result")))}</span><strong>${ltr((state.finalSubmitted ? score : 0) + "/11")}</strong></div>
-        <div class="kpi"><span>${esc(t(bi("الضوابط الموزونة", "Evidence-weighted score")))}</span><strong>${ltr(cm.pct+"%")}</strong></div>
-        <div class="kpi"><span>${esc(t(bi("فجوات أدلة", "Evidence gaps")))}</span><strong>${ltr(cm.gaps)}</strong></div>
-        <div class="kpi"><span>${esc(t(bi("مخاطر مرتفعة/حرجة مفتوحة", "Open high/critical risks")))}</span><strong>${ltr(highOpen)}</strong></div>
-      </div>
-      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:11px;color:var(--muted)">
-        <span>${esc(t(bi("تاريخ المحاكاة", "Simulation date")))}: ${ltr(TODAY)}</span>
-        <span>${esc(t(bi("المراجع", "Assessor")))}: ${esc(t(bi("محلل GRC تجريبي", "Demo GRC Analyst")))}</span>
-        <span>${esc(t(bi("البيئة", "Environment")))}: AlEzz fictional training scenario</span>
-      </div>
-      <div style="margin-top:12px;padding:10px;border-radius:8px;background:var(--bg);font-size:12px">
-        <strong>${esc(t(bi("أولوية القرار", "Decision priority")))}</strong>:
-        ${esc(t(signoffReady ? bi("يمكن رفع الملخص للمراجعة الإدارية بعد التحقق المستقل من الأدلة.", "The summary may be submitted for management review after independent evidence validation.") : bi("لا تعتمد النتيجة قبل معالجة فجوات الضوابط والأدلة ومراجعة المخاطر المفتوحة.", "Do not rely on this result until control/evidence gaps are addressed and open risks reviewed.")))}
-      </div>
-      <div class="no-print" style="margin-top:12px"><button class="btn" id="printSignoff" type="button">${esc(t(bi("طباعة ملخص الجاهزية", "Print Readiness Summary")))}</button></div>
-    </div>
-    <div class="card">${state.finalSubmitted ? `<p style="margin-top:0;font-weight:700">${ltr(score + " / 11")} ${esc(t(bi("إجابات مطابقة لمفتاح السيناريو", "scenario answers matching expected outcomes")))}</p>` : ""}
-      <div class="table-wrap"><table><thead><tr><th>${esc(t(bi("الضابط", "Control")))}</th><th>${esc(t(bi("روابط مرجعية", "References")))}</th><th>${esc(t(bi("الحالة", "Status")))}</th>${state.finalSubmitted ? `<th>${esc(t(bi("النتيجة", "Result")))}</th>` : ""}</tr></thead><tbody>
-      ${SEED_FINAL.map(f => {
-        const a = state.fa[f.id], ok = a.st === f.exp;
-        return `<tr><td>${ltr(f.ctrl)} · <strong>${esc(t(f.title))}</strong></td>
-          <td>${f.refs.map(r => `<button class="btn sm fref" data-mod="${r.mod}" data-sub="${r.sub}" data-id="${r.id}">${ltr(r.lbl)}</button>`).join(" ")}</td>
-          <td><select class="field fst" data-id="${f.id}"><option value="">—</option>
-            <option value="implemented"${a.st==="implemented"?" selected":""}>${esc(t(bi("مطبق كلياً", "Implemented")))}</option>
-            <option value="partial"${a.st==="partial"?" selected":""}>${esc(t(bi("مطبق جزئياً", "Partial")))}</option>
-            <option value="not"${a.st==="not"?" selected":""}>${esc(t(bi("غير مطبق", "Not Implemented")))}</option>
-            <option value="na"${a.st==="na"?" selected":""}>${esc(t(bi("لا ينطبق", "N/A")))}</option>
-          </select></td>
-          ${state.finalSubmitted ? `<td>${ok ? `<span class="badge green">✓</span>` : `<span class="badge red">×</span> <span style="font-size:11px;color:var(--muted)">${esc(t(f.hint))}</span>`}</td>` : ""}</tr>`;
-      }).join("")}</tbody></table></div></div>`;
+  root.innerHTML = renderFinalAssessmentView({ state: state, SEED_FINAL: SEED_FINAL, SEED_RISKS: SEED_RISKS, TODAY: TODAY, calcCtrlMetrics: calcCtrlMetrics, bi: bi, t: t, esc: esc, ltr: ltr, head: head });
   root.querySelectorAll(".fref").forEach(b => b.onclick = () => navigate(b.dataset.mod, b.dataset.sub, b.dataset.id, true));
   root.querySelectorAll(".fst").forEach(s => s.onchange = () => { state.fa[s.dataset.id].st = s.value; saveState(); });
   const printSignoff = document.getElementById("printSignoff");
@@ -953,7 +710,6 @@ function rFinal(root) {
     toast(`${sc} / 11`, sc === 11 ? "ok" : "warn");
   };
 }
-
 /* Global Search */
 const SEARCH_INDEX = [
   ...SEED_ASSETS.map(a => ({ id: a.id, title: a.name, mod: "assets", sub: "" })),
