@@ -13,7 +13,7 @@ const registry = JSON.parse(await read("data/regulatory-frameworks.json", "utf8"
 test("application entrypoint is an external ES module and parses", () => {
   assert.match(html, /<script type="module" src="\.\/src\/app\.js"><\/script>/);
   assert.match(html, /<link rel="stylesheet" href="\.\/src\/styles\.css">/);
-  assert.doesNotMatch(html, /<script\b[^>]*>[\s\S]*?<\/script>/i);
+  assert.doesNotMatch(html, /<script\b(?![^>]*\bsrc=)[^>]*>/i, "all scripts must be external");
   const result = spawnSync(process.execPath, ["--check", new URL("../src/app.js", import.meta.url).pathname], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr || result.stdout);
 });
