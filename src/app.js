@@ -1,6 +1,7 @@
 import { createTadreeBoxStateManager } from "./state/store.js";
 import { migrateState, UnsupportedSchemaVersionError } from "./state/migrations.js";
 import { loadRegulatoryFrameworks } from "./modules/regulatory.js";
+import { renderAssetsView } from "./modules/assets.js";
 
 let TODAY = "2026-11-15";
 const STORAGE_KEY = "grc_controlroom_sim_v3";
@@ -580,26 +581,15 @@ function rDashboard(root) {
 }
 
 function rAssets(root) {
-  const rows = SEED_ASSETS.filter(a => {
-    const mx = Math.max(a.c, a.i, a.a);
-    return !assetIssuesOnly || !t(a.owner) || a.rec < mx;
+  root.innerHTML = renderAssetsView({
+    assets: SEED_ASSETS,
+    issuesOnly: assetIssuesOnly,
+    t,
+    bi,
+    esc,
+    ltr,
+    head
   });
-  root.innerHTML = head(bi("المخاطر والأصول", "Risk & Assets"), bi("الأصول", "Assets"), bi("مراجعة الملكية والتصنيف وحساب الأهمية = max(C, I, A).", "Audit ownership, classification, and criticality = max(C, I, A).")) + `
-    <div class="card">
-      <div class="filters"><label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600"><input type="checkbox" id="aIss"${assetIssuesOnly ? " checked" : ""}> ${esc(t(bi("إظهار الأخطاء فقط", "Show Defects Only")))}</label></div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>ID</th><th>${esc(t(bi("الأصل", "Asset")))}</th><th>${esc(t(bi("النوع", "Type")))}</th><th>${esc(t(bi("المالك", "Owner")))}</th><th>${esc(t(bi("التصنيف", "Class")))}</th><th>C/I/A</th><th>${esc(t(bi("المسجلة", "Recorded")))}</th><th>${esc(t(bi("الفحص", "Check")))}</th></tr></thead>
-        <tbody>${rows.map(a => {
-          const mx = Math.max(a.c, a.i, a.a), unowned = !t(a.owner), badRec = a.rec < mx;
-          return `<tr data-rec="${a.id}">
-            <td>${ltr(a.id)}</td><td><strong>${esc(t(a.name))}</strong></td><td><span class="badge slate">${esc(t(a.type))}</span></td>
-            <td>${unowned ? `<span class="badge red">${esc(t(bi("فارغ", "Empty")))}</span>` : esc(t(a.owner))}</td>
-            <td>${esc(t(a.cls))}</td><td>${ltr(`${a.c}/${a.i}/${a.a}`)}</td><td>${ltr(a.rec)}</td>
-            <td>${badRec ? `<span class="badge red">${esc(t(bi("خطأ", "Mismatch")))} (=${mx})</span>` : `<span class="badge green">${esc(t(bi("سليم", "OK")))}</span>`}</td>
-          </tr>`;
-        }).join("")}</tbody>
-      </table></div>
-    </div>`;
   document.getElementById("aIss").onchange = e => { assetIssuesOnly = e.target.checked; rAssets(root); };
 }
 
