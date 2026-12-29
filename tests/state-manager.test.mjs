@@ -1,10 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import vm from "node:vm";
+import { createTadreeBoxStateManager } from "../src/state/store.js";
+import { UnsupportedSchemaVersionError } from "../src/state/migrations.js";
 
-const managerSource = await readFile(new URL("../assets/js/state-manager.js", import.meta.url), "utf8");
-const plain = (value) => JSON.parse(JSON.stringify(value));
+const plain = value => JSON.parse(JSON.stringify(value));
 
 function makeManager({ storedValue = null, getItemError = false, setItemError = false } = {}) {
   const writes = [];
@@ -18,10 +17,8 @@ function makeManager({ storedValue = null, getItemError = false, setItemError = 
       writes.push({ key, value });
     }
   };
-  const context = { window: {} };
-  vm.runInNewContext(managerSource, context, { filename: "state-manager.js" });
   let currentState;
-  const manager = context.window.createTadreeBoxStateManager({
+  const manager = createTadreeBoxStateManager({
     seedPending: [{ id: "P-01" }],
     seedSama: [{ id: "S-01" }],
     seedFinding: [{ id: "F-01" }],
@@ -29,10 +26,10 @@ function makeManager({ storedValue = null, getItemError = false, setItemError = 
     seedVendors: [{ id: "V-01", defTier: "2" }],
     seedControls: [{ id: "C-01", ev: "EV-01" }],
     validStatus: new Set(["unassessed", "implemented", "partial", "not", "na"]),
-    clamp(value, min, max) {
+    clamp(value, min = 0, max = Number.MAX_SAFE_INTEGER) {
       const number = Number(value);
       if (!Number.isFinite(number)) return min;
-      return max === undefined ? Math.max(min, number) : Math.min(max, Math.max(min, number));
+      return Math.min(max, Math.max(min, number));
     },
     storage,
     storageKey: "test-state",
@@ -57,19 +54,14 @@ test("default state creates a complete known shape from seed records", () => {
 test("sanitization constrains values, bounds strings, and drops unknown properties", () => {
   const { manager } = makeManager();
   const clean = manager.sanitizeState({
-    lang: "en",
-    mode: "admin",
-    simDate: "not-a-date",
-    theme: "dark",
+    lang: "en", mode: "admin", simDate: "not-a-date", theme: "dark",
     missionsDone: [1, 1, 0, 15, 3],
     pend: { "P-01": { l: "5", i: 99, chk: "false" } },
-    sama: { "S-01": "4" },
-    find: { "F-01": "x".repeat(30) },
+    sama: { "S-01": "4" }, find: { "F-01": "x".repeat(30) },
     fa: { "FA-01": { st: "unknown", note: "n".repeat(250) } },
     vTier: { "V-01": "9" },
     ctrls: { "C-01": { st: "unknown", just: "j".repeat(300), ev: "e".repeat(30) } },
-    breachAns: "b".repeat(40),
-    finalSubmitted: "false",
+    breachAns: "b".repeat(40), finalSubmitted: "false",
     ale: { asset: "a".repeat(110), av: -1, ef: 150, aro: -1, cost: -2, red: 150 },
     unexpected: "must be discarded"
   });
@@ -101,21 +93,24 @@ test("loading malformed or unavailable storage safely falls back to defaults", (
   assert.equal(unavailable.manager.loadState().mode, "sandbox");
 });
 
+test("loading a future schema fails safely instead of resetting data", () => {
+  const future = makeManager({ storedValue: JSON.stringify({ schemaVersion: 4, lang: "en" }) });
+  assert.throws(() => future.manager.loadState(), UnsupportedSchemaVersionError);
+});
+
 test("saving writes the current state with the existing schema version", () => {
   const harness = makeManager();
   harness.setCurrentState({ lang: "en", mode: "guided" });
-  harness.manager.saveState();
+  assert.equal(harness.manager.saveState(), true);
   assert.equal(harness.writes.length, 1);
   assert.equal(harness.writes[0].key, "test-state");
   assert.deepEqual(JSON.parse(harness.writes[0].value), {
-    schemaVersion: 3,
-    lang: "en",
-    mode: "guided"
+    schemaVersion: 3, lang: "en", mode: "guided"
   });
 });
 
 test("saving remains non-throwing when browser storage is unavailable", () => {
   const harness = makeManager({ setItemError: true });
   harness.setCurrentState({ lang: "ar" });
-  assert.doesNotThrow(() => harness.manager.saveState());
+  assert.equal(harness.manager.saveState(), false);
 });
