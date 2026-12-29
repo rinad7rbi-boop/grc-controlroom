@@ -10,7 +10,7 @@ The library is a source-of-truth registry for regulatory frameworks and official
 |---|---|---|---|
 | NCA ECC-2:2024 | NCA | https://nca.gov.sa/en/regulatory-documents/controls-list/ecc/ | https://cdn.nca.gov.sa/api/files/public/upload/86e09090-44e4-481f-bc28-355673607654_ECC--2024-EN.pdf |
 | NCA CCC-2:2024 | NCA | https://nca.gov.sa/en/regulatory-documents/controls-list/ccc/ | https://cdn.nca.gov.sa/api/files/public/upload/6d5408a3-d8e6-4e96-963b-2c7198e5b7c2_CCC-2-2024-EN-.pdf |
-| SAMA CSF | SAMA | https://www.rulebook.sama.gov.sa/en/cyber-security-framework-2 | https://www.rulebook.sama.gov.sa/en/entiresection/3837 |
+| SAMA CSF | SAMA | https://www.rulebook.sama.gov.sa/en/cyber-security-framework-2 | https://www.rulebook.sama.gov.sa/en/entiresection/1372 |
 | PDPL and Implementing Regulation | SDAIA | https://dgp.sdaia.gov.sa/wps/portal/pdp/knowledgecenter/details/PDPL/ | https://dgp.sdaia.gov.sa/wps/portal/pdp/knowledgecenter/details/PDPL2/ |
 
 ## Verified scope notes
