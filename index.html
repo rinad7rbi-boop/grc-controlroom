@@ -449,6 +449,7 @@ pre.artifact{
 <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
 
 <script src="data/regulatory-frameworks.js"></script>
+<script src="assets/js/state-manager.js"></script>
 <script>
 "use strict";
 
@@ -762,55 +763,21 @@ const SEED_FINAL = [
 ];
 
 /* ===================== STATE ===================== */
-function defaultState() {
-  const pend = {}, sama = {}, find = {}, fa = {}, vTier = {}, ctrls = {};
-  SEED_PENDING.forEach(p => pend[p.id] = { l: "", i: "", chk: false });
-  SEED_SAMA.forEach(s => sama[s.id] = "");
-  SEED_FINDING.forEach(f => find[f.id] = "");
-  SEED_FINAL.forEach(f => fa[f.id] = { st: "", note: "" });
-  SEED_VENDORS.forEach(v => vTier[v.id] = v.defTier);
-  SEED_CONTROLS.forEach(c => ctrls[c.id] = { st: "unassessed", just: "", ev: c.ev || "" });
-  return {
-    lang: "ar",
-    mode: "sandbox",
-    simDate: "2026-11-15",
-    theme: "light",
-    sampleLoaded: false,
-    missionsDone: [],
-    bannerDismissed: false,
-    pend, sama, find, fa, vTier, ctrls,
-    breachAns: "",
-    finalSubmitted: false,
-    ale: { asset: "تعطل منصة التوجيه الطبي", av: 250000, ef: 40, aro: 0.5, cost: 20000, red: 70 }
-  };
-}
-
-function sanitizeState(raw) {
-  const d = defaultState();
-  if (!raw || typeof raw !== "object") return d;
-  d.lang = raw.lang === "en" ? "en" : "ar";
-  d.mode = raw.mode === "guided" ? "guided" : "sandbox";
-  d.simDate = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.simDate || "")) ? String(raw.simDate) : "2026-11-15";
-  d.theme = raw.theme === "dark" ? "dark" : "light";
-  d.sampleLoaded = Boolean(raw.sampleLoaded);
-  if (Array.isArray(raw.missionsDone)) d.missionsDone = [...new Set(raw.missionsDone.filter(n => Number.isInteger(n) && n >= 1 && n <= 14))];
-  d.bannerDismissed = Boolean(raw.bannerDismissed);
-  if (raw.pend && typeof raw.pend === "object") SEED_PENDING.forEach(p => {
-    const x = raw.pend[p.id]; if (x) d.pend[p.id] = { l: x.l >= 1 && x.l <= 5 ? Number(x.l) : "", i: x.i >= 1 && x.i <= 5 ? Number(x.i) : "", chk: Boolean(x.chk) };
-  });
-  if (raw.sama && typeof raw.sama === "object") SEED_SAMA.forEach(s => { const v = raw.sama[s.id]; if (v !== "" && v >= 0 && v <= 5) d.sama[s.id] = Number(v); });
-  if (raw.find && typeof raw.find === "object") SEED_FINDING.forEach(f => { d.find[f.id] = String(raw.find[f.id] ?? "").slice(0, 24); });
-  if (raw.fa && typeof raw.fa === "object") SEED_FINAL.forEach(f => { const x = raw.fa[f.id]; if (x) d.fa[f.id] = { st: VALID_STATUS.has(x.st) ? x.st : "", note: String(x.note ?? "").slice(0, 240) }; });
-  if (raw.vTier && typeof raw.vTier === "object") SEED_VENDORS.forEach(v => { if (["1","2","3"].includes(String(raw.vTier[v.id]))) d.vTier[v.id] = String(raw.vTier[v.id]); });
-  if (raw.ctrls && typeof raw.ctrls === "object") SEED_CONTROLS.forEach(c => { const x = raw.ctrls[c.id]; if (x) d.ctrls[c.id] = { st: VALID_STATUS.has(x.st) ? x.st : "unassessed", just: String(x.just ?? "").slice(0, 240), ev: String(x.ev ?? "").slice(0, 20) }; });
-  d.breachAns = String(raw.breachAns ?? "").slice(0, 32);
-  d.finalSubmitted = Boolean(raw.finalSubmitted);
-  if (raw.ale && typeof raw.ale === "object") d.ale = { asset: String(raw.ale.asset ?? d.ale.asset).slice(0, 100), av: clamp(raw.ale.av ?? 250000, 0), ef: clamp(raw.ale.ef ?? 40, 0, 100), aro: clamp(raw.ale.aro ?? 0.5, 0), cost: clamp(raw.ale.cost ?? 20000, 0), red: clamp(raw.ale.red ?? 70, 0, 100) };
-  return d;
-}
-
-function loadState() { try { const r = localStorage.getItem(STORAGE_KEY); return r ? sanitizeState(JSON.parse(r)) : defaultState(); } catch { return defaultState(); } }
-function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...state })); } catch {} }
+const stateManager = window.createTadreeBoxStateManager({
+  seedPending: SEED_PENDING,
+  seedSama: SEED_SAMA,
+  seedFinding: SEED_FINDING,
+  seedFinal: SEED_FINAL,
+  seedVendors: SEED_VENDORS,
+  seedControls: SEED_CONTROLS,
+  validStatus: VALID_STATUS,
+  clamp,
+  storage: localStorage,
+  storageKey: STORAGE_KEY,
+  schemaVersion: SCHEMA_VERSION,
+  getState: () => state
+});
+const { defaultState, sanitizeState, loadState, saveState } = stateManager;
 
 let state = loadState();
 TODAY = state.simDate;
