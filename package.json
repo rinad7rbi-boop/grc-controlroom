@@ -1,0 +1,12 @@
+{
+  "name": "tadreebbox",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TadreebBox static GRC learning simulator",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
