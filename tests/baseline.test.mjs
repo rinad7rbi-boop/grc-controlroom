@@ -56,9 +56,9 @@ test("core app safety and persistence contracts remain present", () => {
 
 test("the app consumes the generated registry instead of maintaining a second copy", async () => {
   const generated = await readFile(new URL("../data/regulatory-frameworks.js", import.meta.url), "utf8");
-  assert.match(html, /<script src="data\\/regulatory-frameworks\\.js"><\\/script>/);
-  assert.match(html, /const REGULATORY_FRAMEWORKS = window\\.TADREEBBOX_REGULATORY_FRAMEWORKS;/);
-  assert.doesNotMatch(html, /const REGULATORY_FRAMEWORKS = \\[\\s*\\{/);
-  assert.match(generated, /window\\.TADREEBBOX_REGULATORY_FRAMEWORKS = \\[/);
+  assert.match(html, /<script src="data\/regulatory-frameworks\.js"><\/script>/);
+  assert.match(html, /const REGULATORY_FRAMEWORKS = window\.TADREEBBOX_REGULATORY_FRAMEWORKS;/);
+  assert.doesNotMatch(html, /const REGULATORY_FRAMEWORKS = \[\s*\{/);
+  assert.match(generated, /window\.TADREEBBOX_REGULATORY_FRAMEWORKS = \[/);
   assert.match(generated, /"SAMA CSF"/);
 });
