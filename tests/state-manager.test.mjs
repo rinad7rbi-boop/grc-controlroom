@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const managerSource = await readFile(new URL("../assets/js/state-manager.js", import.meta.url), "utf8");
+const plain = (value) => JSON.parse(JSON.stringify(value));
 
 function makeManager({ storedValue = null, getItemError = false, setItemError = false } = {}) {
   const writes = [];
@@ -48,8 +49,8 @@ test("default state creates a complete known shape from seed records", () => {
   assert.equal(state.mode, "sandbox");
   assert.deepEqual(Object.keys(state.pend), ["P-01"]);
   assert.deepEqual(Object.keys(state.sama), ["S-01"]);
-  assert.deepEqual(state.fa["FA-01"], { st: "", note: "" });
-  assert.deepEqual(state.ctrls["C-01"], { st: "unassessed", just: "", ev: "EV-01" });
+  assert.deepEqual(plain(state.fa["FA-01"]), { st: "", note: "" });
+  assert.deepEqual(plain(state.ctrls["C-01"]), { st: "unassessed", just: "", ev: "EV-01" });
   assert.equal(state.vTier["V-01"], "2");
 });
 
@@ -75,13 +76,13 @@ test("sanitization constrains values, bounds strings, and drops unknown properti
   assert.equal(clean.lang, "en");
   assert.equal(clean.mode, "sandbox");
   assert.equal(clean.simDate, "2026-11-15");
-  assert.deepEqual(clean.missionsDone, [1, 3]);
-  assert.deepEqual(clean.pend["P-01"], { l: 5, i: "", chk: true });
+  assert.deepEqual(plain(clean.missionsDone), [1, 3]);
+  assert.deepEqual(plain(clean.pend["P-01"]), { l: 5, i: "", chk: true });
   assert.equal(clean.sama["S-01"], 4);
   assert.equal(clean.find["F-01"].length, 24);
-  assert.deepEqual(clean.fa["FA-01"], { st: "", note: "n".repeat(240) });
+  assert.deepEqual(plain(clean.fa["FA-01"]), { st: "", note: "n".repeat(240) });
   assert.equal(clean.vTier["V-01"], "2");
-  assert.deepEqual(clean.ctrls["C-01"], { st: "unassessed", just: "j".repeat(240), ev: "e".repeat(20) });
+  assert.deepEqual(plain(clean.ctrls["C-01"]), { st: "unassessed", just: "j".repeat(240), ev: "e".repeat(20) });
   assert.equal(clean.breachAns.length, 32);
   assert.equal(clean.finalSubmitted, true);
   assert.equal(clean.ale.asset.length, 100);
