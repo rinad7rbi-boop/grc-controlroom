@@ -24,7 +24,14 @@
 
 ## Run locally
 
-This is a static HTML app with no build step or backend.
+The app remains a static site with no runtime build step or backend. The generated browser registry is committed so the app can run directly as a static site.
+
+When editing regulatory framework metadata, update only `data/regulatory-frameworks.json`, then regenerate and verify the browser file:
+
+```bash
+npm run build:registry
+npm test
+```
 
 1. Clone or download the repository.
 2. Open index.html in a modern browser, or serve the folder with any static web server.
@@ -40,7 +47,10 @@ This is a static HTML app with no build step or backend.
 ## Repository layout
 
 - index.html — application
-- data/regulatory-frameworks.json — structured framework/source registry
+- data/regulatory-frameworks.json — canonical structured framework/source registry
+- data/regulatory-frameworks.js — generated browser data; do not edit manually
+- scripts/build-regulatory-registry.mjs — validates and generates the browser registry from JSON
+- tests/baseline.test.mjs — static baseline checks
 - docs/regulatory-library.md — source scope and ingestion rules
 - docs/decisions.md — identity and scenario assumptions
 
