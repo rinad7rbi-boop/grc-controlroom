@@ -32,7 +32,7 @@ export async function loadRegulatoryFrameworks(bi) {
     acronym: record.acronym,
     authority: record.authority,
     title: bi(record.titleAr || record.title, record.title),
-    kind: bi(kindLabels[record.type] || record.type, record.type),
+    kind: bi(record.typeAr || kindLabels[record.type] || record.type, record.type),
     version: record.version,
     sourceUrl: record.officialPage,
     documentUrl: record.officialDocument,
@@ -40,6 +40,6 @@ export async function loadRegulatoryFrameworks(bi) {
     verifiedOn: record.verifiedOn,
     status: record.sourceStatus,
     applicability: bi(record.scopeSummaryAr || record.scopeSummary, record.scopeSummary),
-    note: bi(record.alEzzRationaleAr || record.alEzzRationale, record.alEzzRationale)
+    note: bi(record.applicabilityNoteAr || record.applicabilityNote, record.applicabilityNote)
   }));
 }
