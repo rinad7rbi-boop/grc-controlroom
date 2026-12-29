@@ -48,6 +48,7 @@ test("core app safety and persistence contracts remain present", () => {
   assert.match(html, /window\.createTadreeBoxStateManager/);
   assert.match(html, /const \{ defaultState, sanitizeState, loadState, saveState \} = stateManager;/);
   assert.match(html, /<script src="assets\/js\/state-manager\.js"><\/script>/);
+  assert.match(html, /script-src 'self' 'unsafe-inline'/, "CSP must permit the same-origin generated scripts");
   assert.match(html, /f\.size\s*>\s*1048576/, "JSON import must remain capped at 1 MiB");
   assert.match(html, /id="langBtn"/, "language toggle must remain available");
   assert.match(html, /id="themeToggle"/, "theme toggle must remain available");
