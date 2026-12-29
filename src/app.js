@@ -1,6 +1,6 @@
 import { createStore } from "./state/store.js";
 import { readPersistedState, writePersistedState } from "./state/persistence.js";
-import { migrateState } from "./state/migrations.js";
+import { migrateState, UnsupportedSchemaVersionError } from "./state/migrations.js";
 import { loadRegulatoryFrameworks } from "./modules/regulatory.js";
 
 let TODAY = "2026-11-15";
@@ -360,13 +360,23 @@ function sanitizeState(raw) {
   return d;
 }
 
+let persistenceBlocked = false;
 function loadState() {
-  return readPersistedState({ storageKey: STORAGE_KEY, defaultState, sanitizeState, schemaVersion: SCHEMA_VERSION });
+  try {
+    return readPersistedState({ storageKey: STORAGE_KEY, defaultState, sanitizeState, schemaVersion: SCHEMA_VERSION });
+  } catch (error) {
+    if (error instanceof UnsupportedSchemaVersionError) {
+      persistenceBlocked = true;
+      console.warn(error.message);
+    }
+    return defaultState();
+  }
 }
 const store = createStore(loadState());
 let state = store.getState();
 function saveState() {
-  writePersistedState({ storageKey: STORAGE_KEY, schemaVersion: SCHEMA_VERSION, state });
+  if (persistenceBlocked) return false;
+  return writePersistedState({ storageKey: STORAGE_KEY, schemaVersion: SCHEMA_VERSION, state });
 }
 TODAY = state.simDate;
 let curMod = state.mode === "guided" ? "missions" : "dashboard";
@@ -1071,13 +1081,13 @@ document.getElementById("importBtn").onclick = () => document.getElementById("im
 document.getElementById("importFile").onchange = e => {
   const f = e.target.files?.[0]; e.target.value = "";
   if (!f || f.size > 1048576) { toast(t(bi("ملف غير صالح أو يتجاوز 1 ميجابايت.", "Invalid or >1 MB file.")), "err"); return; }
-  const r = new FileReader(); r.onload = () => { try { state = store.setState(sanitizeState(migrateState(JSON.parse(String(r.result)), SCHEMA_VERSION))); saveState(); applyLang(); renderSidebar(); renderView(); toast(t(bi("تم الاستيراد بنجاح.", "Imported successfully."))); } catch { toast(t(bi("فشل قراءة JSON.", "Invalid JSON.")), "err"); } }; r.readAsText(f);
+  const r = new FileReader(); r.onload = () => { try { state = store.setState(sanitizeState(migrateState(JSON.parse(String(r.result)), SCHEMA_VERSION))); persistenceBlocked = false; saveState(); applyLang(); renderSidebar(); renderView(); toast(t(bi("تم الاستيراد بنجاح.", "Imported successfully."))); } catch { toast(t(bi("فشل قراءة JSON.", "Invalid JSON.")), "err"); } }; r.readAsText(f);
 };
 document.getElementById("resetBtn").onclick = () => {
   openModal(t(UI.resetBtn), `<p>${esc(t(bi("سيتم مسح جميع التعديلات وإعادة البيئة لحالتها الافتراضية.", "All local progress will be cleared and reset to default.")))}</p>`,
     `<button class="btn" id="cR">${esc(t(UI.cancel))}</button><button class="btn primary" style="background:var(--red);border-color:var(--red)" id="okR">${esc(t(UI.confirmReset))}</button>`);
   document.getElementById("cR").onclick = closeModal;
-  document.getElementById("okR").onclick = () => { state = store.setState(defaultState()); TODAY = state.simDate; try { localStorage.removeItem(STORAGE_KEY); } catch {} closeModal(); applyLang(); navigate("dashboard"); };
+  document.getElementById("okR").onclick = () => { state = store.setState(defaultState()); TODAY = state.simDate; try { localStorage.removeItem(STORAGE_KEY); } catch {} persistenceBlocked = false; closeModal(); applyLang(); navigate("dashboard"); };
 };
 
 const gs = document.getElementById("globalSearch"), sd = document.getElementById("searchDrop");
@@ -1094,3 +1104,4 @@ if (state.bannerDismissed) document.getElementById("simBanner").classList.add("h
 applyLang();
 renderSidebar();
 renderView();
+if (persistenceBlocked) toast(t(bi("البيانات المحفوظة من إصدار أحدث؛ لن تُستبدل تلقائياً. استورد نسخة متوافقة أو أعد الضبط.", "Saved data is from a newer app version and will not be overwritten. Import compatible data or reset to continue.")), "warn");
