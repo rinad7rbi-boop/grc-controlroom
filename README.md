@@ -34,7 +34,7 @@ npm test
 ```
 
 1. Clone or download the repository.
-2. Open index.html in a modern browser, or serve the folder with any static web server.
+2. Serve the repository folder with a local HTTP server (ES modules and the JSON registry are loaded from same-origin files; opening index.html directly with file:// is not supported).
 3. Example: python -m http.server 8000, then open http://localhost:8000.
 
 ## Data and privacy
