@@ -50,7 +50,9 @@ npm test
 - data/regulatory-frameworks.json — canonical structured framework/source registry
 - data/regulatory-frameworks.js — generated browser data; do not edit manually
 - scripts/build-regulatory-registry.mjs — validates and generates the browser registry from JSON
-- tests/baseline.test.mjs — static baseline checks
+- assets/js/state-manager.js — state validation and local persistence manager
+- tests/baseline.test.mjs — static application and registry checks
+- tests/state-manager.test.mjs — state validation and persistence tests
 - docs/regulatory-library.md — source scope and ingestion rules
 - docs/decisions.md — identity and scenario assumptions
 
