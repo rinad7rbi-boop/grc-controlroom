@@ -1,65 +1,89 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import vm from "node:vm";
+import { spawnSync } from "node:child_process";
+import { migrateState, UnsupportedSchemaVersionError } from "../src/state/migrations.js";
+import { createTadreeBoxStateManager } from "../src/state/store.js";
 
-const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-const registry = JSON.parse(await readFile(new URL("../data/regulatory-frameworks.json", import.meta.url), "utf8"));
+const root = new URL("../", import.meta.url);
+const read = path => readFile(new URL(path, root), "utf8");
+const html = await read("index.html");
+const app = await read("src/app.js");
+const registryModule = await read("src/modules/regulatory.js");
+const registry = JSON.parse(await read("data/regulatory-frameworks.json"));
 
-test("inline application JavaScript parses without syntax errors", () => {
-  const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
-  assert.ok(scripts.length > 0, "expected at least one inline script");
-  for (const [index, match] of scripts.entries()) {
-    assert.doesNotThrow(() => new vm.Script(match[1], { filename: "index.html:inline-script-" + (index + 1) }));
-  }
+test("application entrypoint is an external ES module and parses", () => {
+  assert.match(html, /<script type="module" src="\.\/src\/app\.js"><\/script>/);
+  assert.match(html, /<link rel="stylesheet" href="\.\/src\/styles\.css">/);
+  assert.doesNotMatch(html, /<script\b(?![^>]*\bsrc=)[^>]*>/i, "all scripts must be external");
+  const result = spawnSync(process.execPath, ["--check", new URL("../src/app.js", import.meta.url).pathname], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 });
 
-test("regulatory registry has the expected top-level contract", () => {
+test("regulatory registry retains required source and scope metadata", () => {
   assert.equal(registry.schemaVersion, 1);
   assert.equal(registry.product, "TadreebBox");
   assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(registry.sourceVerificationDate));
-  assert.ok(registry.scenarioEntity?.fictional, "scenario entity must remain explicitly fictional");
-  assert.ok(Array.isArray(registry.frameworks));
-  assert.ok(registry.frameworks.length >= 1);
-});
-
-test("framework records have unique IDs and required source metadata", () => {
+  assert.ok(registry.scenarioEntity?.fictional);
+  assert.ok(Array.isArray(registry.frameworks) && registry.frameworks.length >= 1);
   const ids = registry.frameworks.map(item => item.id);
-  assert.equal(new Set(ids).size, ids.length, "framework IDs must be unique");
-  for (const framework of registry.frameworks) {
-    assert.ok(framework.id && framework.acronym && framework.authority, "framework identity fields are required");
-    assert.ok(framework.title && framework.version, framework.id + ": title and version are required");
-    assert.ok(/^https:\/\//.test(framework.officialPage), framework.id + ": officialPage must use HTTPS");
-    assert.ok(/^https:\/\//.test(framework.officialDocument), framework.id + ": officialDocument must use HTTPS");
-    assert.ok(framework.verifiedOn, framework.id + ": verifiedOn is required");
-    assert.equal(framework.controlRecordsImported, false, framework.id + ": control import remains deferred");
+  assert.equal(new Set(ids).size, ids.length);
+  for (const item of registry.frameworks) {
+    assert.ok(item.title && item.titleAr && item.type && item.typeAr && item.version);
+    assert.ok(item.officialPage.startsWith("https://"));
+    assert.ok(item.officialDocument.startsWith("https://"));
+    assert.ok(item.scopeSummary && item.scopeSummaryAr);
+    assert.equal(item.controlRecordsImported, false);
   }
 });
 
-test("control mapping remains explicitly deferred", () => {
+test("regulatory UI uses the JSON registry as its only source", () => {
+  assert.match(app, /await loadRegulatoryFrameworks\(bi\)/);
+  assert.match(registryModule, /fetch\(/);
+  assert.match(registryModule, /officialPage/);
+  assert.doesNotMatch(app, /window\.TADREEBBOX_REGULATORY_FRAMEWORKS/);
+});
+
+test("mapping remains explicitly deferred", () => {
   assert.equal(registry.mapping?.status, "deferred");
   assert.equal(registry.mapping?.controlRecordsImported, 0);
   assert.deepEqual(registry.mapping?.relationships, []);
 });
 
-test("core app safety and persistence contracts remain present", () => {
-  assert.match(html, /const STORAGE_KEY\s*=\s*"grc_controlroom_sim_v3"/);
-  assert.match(html, /const SCHEMA_VERSION\s*=\s*3/);
-  assert.match(html, /window\.createTadreeBoxStateManager/);
-  assert.match(html, /const \{ defaultState, sanitizeState, loadState, saveState \} = stateManager;/);
-  assert.match(html, /<script src="assets\/js\/state-manager\.js"><\/script>/);
-  assert.match(html, /script-src 'self' 'unsafe-inline'/, "CSP must permit the same-origin generated scripts");
-  assert.match(html, /f\.size\s*>\s*1048576/, "JSON import must remain capped at 1 MiB");
-  assert.match(html, /id="langBtn"/, "language toggle must remain available");
-  assert.match(html, /id="themeToggle"/, "theme toggle must remain available");
-  assert.match(html, /id="viewRoot"/, "main view mount point must remain available");
+test("state manager persists validated state and protects future schemas", () => {
+  const storage = new Map();
+  const manager = createTadreeBoxStateManager({
+    seedPending: [], seedSama: [], seedFinding: [], seedFinal: [], seedVendors: [], seedControls: [],
+    validStatus: new Set(["unassessed", "implemented", "partial", "not", "na"]),
+    clamp: (value, min = 0, max = Number.MAX_SAFE_INTEGER) => Math.min(max, Math.max(min, Number(value) || 0)),
+    storage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
+    storageKey: "test-state", schemaVersion: 3, getState: () => state
+  });
+  let state = manager.defaultState();
+  state.lang = "en";
+  manager.saveState();
+  assert.equal(JSON.parse(storage.get("test-state")).lang, "en");
+  assert.equal(manager.loadState().lang, "en");
+  storage.set("test-state", JSON.stringify({ schemaVersion: 4 }));
+  assert.throws(() => manager.loadState(), UnsupportedSchemaVersionError);
 });
 
-test("the app consumes the generated registry instead of maintaining a second copy", async () => {
-  const generated = await readFile(new URL("../data/regulatory-frameworks.js", import.meta.url), "utf8");
-  assert.match(html, /<script src="data\/regulatory-frameworks\.js"><\/script>/);
-  assert.match(html, /const REGULATORY_FRAMEWORKS = window\.TADREEBBOX_REGULATORY_FRAMEWORKS;/);
-  assert.doesNotMatch(html, /const REGULATORY_FRAMEWORKS = \[\s*\{/);
-  assert.match(generated, /window\.TADREEBBOX_REGULATORY_FRAMEWORKS = \[/);
-  assert.match(generated, /"SAMA CSF"/);
+test("migration upgrades legacy metadata and rejects future versions", () => {
+  assert.deepEqual(migrateState({ schemaVersion: 2, lang: "ar" }, 3), { schemaVersion: 3, lang: "ar" });
+  assert.throws(() => migrateState({ schemaVersion: 4 }, 3), UnsupportedSchemaVersionError);
+});
+
+test("core app safeguards and navigation controls remain", () => {
+  assert.match(app, /const STORAGE_KEY\s*=\s*"grc_controlroom_sim_v3"/);
+  assert.match(app, /const SCHEMA_VERSION\s*=\s*3/);
+  assert.match(app, /f\.size\s*>\s*1048576/);
+  assert.match(html, /id="langBtn"/);
+  assert.match(html, /id="themeToggle"/);
+  assert.match(html, /id="viewRoot"/);
+});
+
+test("CSP blocks inline JavaScript and permits same-origin module loading", () => {
+  assert.match(html, /script-src 'self'/);
+  assert.match(html, /connect-src 'self'/);
+  assert.doesNotMatch(html, /script-src[^"]*unsafe-inline/);
 });
