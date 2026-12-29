@@ -17,7 +17,7 @@ test("application document has the expected shell and core interaction targets",
     "sidebar", "viewRoot", "globalSearch", "langBtn", "modeToggle",
     "themeToggle", "importBtn", "exportBtn", "resetBtn", "modalBackdrop"
   ]) {
-    assert.match(html, new RegExp('id="' + id + '"'), \`Missing app element: \${id}\`);
+    assert.match(html, new RegExp('id="' + id + '"'), "Missing app element: " + id);
   }
 });
 
@@ -25,7 +25,7 @@ test("inline application JavaScript parses without syntax errors", () => {
   const scripts = inlineScripts(html);
   assert.ok(scripts.length > 0, "Expected at least one inline application script");
   for (const [index, script] of scripts.entries()) {
-    assert.doesNotThrow(() => new vm.Script(script), \`Inline script \${index + 1} must parse\`);
+    assert.doesNotThrow(() => new vm.Script(script), "Inline script " + (index + 1) + " must parse");
   }
 });
 
@@ -34,7 +34,7 @@ test("state safety and import guardrails remain present", () => {
   assert.match(html, /function\s+loadState\s*\(/);
   assert.match(html, /function\s+saveState\s*\(/);
   assert.match(html, /f\.size\s*>\s*1048576/);
-  assert.match(html, /function\s+esc\s*\(/);
+  assert.match(html, /const\s+esc\s*=/);
 });
 
 test("regulatory registry is valid JSON and preserves the project boundary", () => {
