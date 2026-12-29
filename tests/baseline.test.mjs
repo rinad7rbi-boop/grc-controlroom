@@ -45,9 +45,9 @@ test("control mapping remains explicitly deferred", () => {
 test("core app safety and persistence contracts remain present", () => {
   assert.match(html, /const STORAGE_KEY\s*=\s*"grc_controlroom_sim_v3"/);
   assert.match(html, /const SCHEMA_VERSION\s*=\s*3/);
-  assert.match(html, /function sanitizeState\s*\(/);
-  assert.match(html, /function loadState\s*\(/);
-  assert.match(html, /function saveState\s*\(/);
+  assert.match(html, /window\.createTadreeBoxStateManager/);
+  assert.match(html, /const \{ defaultState, sanitizeState, loadState, saveState \} = stateManager;/);
+  assert.match(html, /<script src="assets\/js\/state-manager\.js"><\/script>/);
   assert.match(html, /f\.size\s*>\s*1048576/, "JSON import must remain capped at 1 MiB");
   assert.match(html, /id="langBtn"/, "language toggle must remain available");
   assert.match(html, /id="themeToggle"/, "theme toggle must remain available");
