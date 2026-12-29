@@ -206,3 +206,17 @@ This is a target, not a request to move every file at once. Keep the current pag
 Start with **P0 baseline tests + P1 regulatory registry single-source-of-truth**. This is the highest-value, lowest-risk first slice: it improves confidence and removes a known data-drift risk without rewriting the interface.
 
 **Audit conclusion:** TadreebBox is a credible portfolio MVP with good product boundaries. The next professional step is engineering discipline—tests, one source of truth, explicit state migrations, and safer rendering—not more features or a framework rewrite.
+
+## 10. Implementation status — 2026-12-29
+
+The first stabilization slice has now been implemented on `main`:
+
+- Added a Node.js baseline suite for inline-script syntax, required application contracts, registry metadata, and the deferred-control boundary.
+- Added a GitHub Actions validation job. Pages deployment depends on validation and publishes only `index.html`, `data/`, and `.nojekyll`.
+- Made `data/regulatory-frameworks.json` the canonical framework registry.
+- Added `scripts/build-regulatory-registry.mjs` to validate required fields, unique IDs, HTTPS source links, and the explicit no-control-import boundary, then generate `data/regulatory-frameworks.js`.
+- Updated the app to consume the generated registry rather than a second in-file framework array. The generated file is committed so the static site does not need a runtime fetch or build step.
+
+**Remaining P0 work:** browser-based smoke tests, manual desktop/mobile interaction checks, accessibility checks, and behavioral unit tests for `sanitizeState()` and import/export are still outstanding. The current baseline is a static/syntax and data-contract suite, not full functional QA.
+
+**Remaining P1 work:** state, persistence, and schema migrations have not yet been extracted into modules. Existing localStorage behavior and saved-state format remain unchanged in this slice.
