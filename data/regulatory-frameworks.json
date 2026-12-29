@@ -34,7 +34,11 @@
       "scopeSummary": "Applies to government agencies and affiliates, and private-sector entities owning, operating, or hosting CNIs. NCA encourages other entities to leverage the controls as good practice.",
       "alEzzInitialStatus": "undetermined",
       "alEzzRationale": "Verify government affiliation or CNI ownership, operation, or hosting.",
-      "controlRecordsImported": false
+      "controlRecordsImported": false,
+      "typeAr": "ضوابط تنظيمية",
+      "scopeSummaryAr": "تنطبق على الجهات الحكومية والجهات التابعة لها، والقطاع الخاص الذي يملك أو يشغّل أو يستضيف بنية تحتية وطنية حساسة. وتشجع NCA الجهات الأخرى على الاستفادة من الضوابط كممارسة جيدة.",
+      "applicabilityNote": "Cloud use may make relevant cloud requirements applicable under the document; do not infer the entire framework applies without assessment.",
+      "applicabilityNoteAr": "قد يجعل استخدام الخدمات السحابية بعض متطلبات الحوسبة السحابية ذات صلة وفق نص الوثيقة؛ لا يُستنتج انطباق الإطار كاملًا دون تقييم."
     },
     {
       "id": "NCA-CCC-2024",
@@ -52,7 +56,11 @@
       "scopeSummary": "Applies to CSPs and CSTs within the document's scope; in-scope CST categories include government entities and private entities owning, operating, or hosting CNIs that use or plan to use cloud services. CSP scope is linked to serving in-scope CSTs.",
       "alEzzInitialStatus": "undetermined",
       "alEzzRationale": "Verify CSP/CST role and NCA scope. Ordinary SaaS or hosting use does not by itself establish applicability.",
-      "controlRecordsImported": false
+      "controlRecordsImported": false,
+      "typeAr": "ضوابط تنظيمية",
+      "scopeSummaryAr": "تنطبق على مقدمي الخدمات السحابية والمشتركين ضمن نطاق العمل المحدد في الوثيقة؛ ومن أمثلة المشتركين الجهات الحكومية والجهات الخاصة المالكة أو المشغلة أو المستضيفة لبنية تحتية وطنية حساسة عند استخدام الخدمات السحابية. ويرتبط نطاق مقدم الخدمة بخدمة المشتركين المشمولين.",
+      "applicabilityNote": "Ordinary SaaS or hosting use by a private company does not by itself establish CCC applicability; assess the CSP/CST scope in the document.",
+      "applicabilityNoteAr": "مجرد استخدام شركة عادية لخدمة SaaS أو الاستضافة لا يكفي وحده لإثبات انطباق CCC عليها؛ يجب تقييم نطاق CSP/CST في الوثيقة."
     },
     {
       "id": "SAMA-CSF-2017",
@@ -71,7 +79,10 @@
       "alEzzInitialStatus": "reference_only",
       "alEzzRationale": "Reference and learning exercise only; AlEzz is not assumed to be SAMA-regulated.",
       "controlRecordsImported": false,
-      "scopeSummaryAr": "ينطبق على المنشآت الأعضاء الخاضعة لإشراف ساما ضمن القطاعات المحددة في Rulebook: البنوك، والتمويل، وأنظمة ومقدمو خدمات الدفع، ومكاتب الائتمان، والـ Regulatory Sandbox."
+      "scopeSummaryAr": "ينطبق على المنشآت الأعضاء الخاضعة لإشراف ساما ضمن القطاعات المحددة في Rulebook: البنوك، والتمويل، وأنظمة ومقدمو خدمات الدفع، ومكاتب الائتمان، والـ Regulatory Sandbox.",
+      "typeAr": "إطار رقابي",
+      "applicabilityNote": "Included in TadreebBox for learning and comparison. Do not assign it to AlEzz unless the company is confirmed to be SAMA-regulated.",
+      "applicabilityNoteAr": "مرجع داخل TadreebBox للتعلم والمقارنة. لا يُسجل كالتزام على شركة العز ما لم يثبت أنها جهة خاضعة لإشراف ساما."
     },
     {
       "id": "SA-PDPL",
@@ -89,7 +100,11 @@
       "scopeSummary": "Covers processing of personal data relating to individuals that takes place in the Kingdom, and processing of data relating to Kingdom residents from outside the Kingdom, subject to statutory scope and exclusions.",
       "alEzzInitialStatus": "assessment_required",
       "alEzzRationale": "Assess actual processing activities, territorial scope, controller/processor roles, and statutory exclusions.",
-      "controlRecordsImported": false
+      "controlRecordsImported": false,
+      "typeAr": "نظام ولائحة تنفيذية",
+      "scopeSummaryAr": "يشمل معالجة البيانات الشخصية المتعلقة بالأفراد التي تتم في المملكة، وكذلك معالجة بيانات المقيمين في المملكة من خارجها، مع مراعاة النطاق والاستثناءات النظامية.",
+      "applicabilityNote": "AlEzz should assess its processing activities and whether it acts as controller or processor; roles may differ by activity.",
+      "applicabilityNoteAr": "على شركة العز تقييم أنشطة معالجة البيانات وأدوارها كمتحكم أو معالج؛ فقد يختلف الدور بحسب كل نشاط."
     }
   ],
   "mapping": {
