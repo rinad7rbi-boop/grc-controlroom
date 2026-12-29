@@ -809,10 +809,20 @@ function rObl(root) {
 
 
 /* ===================== REGULATORY LIBRARY ===================== */
-const REGULATORY_FRAMEWORKS = await loadRegulatoryFrameworks(bi);
+let regulatoryLoadError = null;
+const REGULATORY_FRAMEWORKS = await loadRegulatoryFrameworks(bi).catch(error => {
+  regulatoryLoadError = error;
+  console.error("Regulatory registry unavailable:", error);
+  return [];
+});
 
 function rRegulatory(root) {
   const sub = curSub || "frameworks";
+  if (!REGULATORY_FRAMEWORKS.length) {
+    root.innerHTML = head(bi("الحوكمة والامتثال", "Governance & Compliance"), bi("المكتبة التنظيمية", "Regulatory Library"), bi("تعذر تحميل سجل الأطر التنظيمية.", "The framework registry could not be loaded.")) +
+      `<div class="notice"><strong>${esc(t(bi("المكتبة غير متاحة حالياً.", "Registry temporarily unavailable.")))}</strong><p>${esc(t(bi("تحقق من اتصالك ثم أعد تحميل الصفحة. لم يتم استبدال بيانات المصدر أو إنشاء سجلات افتراضية.", "Check your connection and reload. No replacement or synthetic framework records were generated.")))}</p></div>`;
+    return;
+  }
   const statusBadge = (status) => status === "In Force" ? "green" : status === "Verified" ? "blue" : "amber";
   let body = "";
   if (sub === "frameworks") {
@@ -1105,3 +1115,4 @@ applyLang();
 renderSidebar();
 renderView();
 if (persistenceBlocked) toast(t(bi("البيانات المحفوظة من إصدار أحدث؛ لن تُستبدل تلقائياً. استورد نسخة متوافقة أو أعد الضبط.", "Saved data is from a newer app version and will not be overwritten. Import compatible data or reset to continue.")), "warn");
+if (regulatoryLoadError) toast(t(bi("تعذر تحميل المكتبة التنظيمية. تحقق من الاتصال وأعد المحاولة.", "Could not load the regulatory library. Check the connection and retry.")), "err");
