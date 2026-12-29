@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "product": "TadreebBox",
+  "scenarioEntity": {
+    "id": "ALEZZ-TRAINING",
+    "name": "AlEzz Training Company",
+    "nameAr": "شركة العز للتدريب",
+    "fictional": true,
+    "location": "Makkah, Saudi Arabia",
+    "assumptions": {
+      "samaRegulatedMemberOrganization": "not_assumed",
+      "ownsOperatesOrHostsCNI": "not_assumed",
+      "ncaInScopeCST": "not_determined",
+      "cloudServiceProvider": "not_assumed",
+      "personalDataProcessing": "assessment_required"
+    }
+  },
+  "sourceVerificationDate": "2026-12-29",
+  "disclaimer": "Fictional learning/demo registry only. Not legal advice, an official interpretation, a compliance opinion, or certification. Re-check current official sources before real-world use.",
+  "frameworks": [
+    {
+      "id": "NCA-ECC-2024",
+      "acronym": "ECC-2:2024",
+      "authority": "National Cybersecurity Authority (NCA)",
+      "title": "Essential Cybersecurity Controls",
+      "titleAr": "الضوابط الأساسية للأمن السيبراني",
+      "type": "Regulatory Controls",
+      "version": "2:2024",
+      "sourceStatus": "Verified",
+      "officialPage": "https://nca.gov.sa/en/regulatory-documents/controls-list/ecc/",
+      "officialDocument": "https://cdn.nca.gov.sa/api/files/public/upload/86e09090-44e4-481f-bc28-355673607654_ECC--2024-EN.pdf",
+      "sourceLastUpdated": "2026-07-19",
+      "verifiedOn": "2026-12-29",
+      "scopeSummary": "Applies to government agencies and affiliates, and private-sector entities owning, operating, or hosting CNIs. NCA encourages other entities to leverage the controls as good practice.",
+      "alEzzInitialStatus": "undetermined",
+      "alEzzRationale": "Verify government affiliation or CNI ownership, operation, or hosting.",
+      "controlRecordsImported": false
+    },
+    {
+      "id": "NCA-CCC-2024",
+      "acronym": "CCC-2:2024",
+      "authority": "National Cybersecurity Authority (NCA)",
+      "title": "Cloud Cybersecurity Controls",
+      "titleAr": "ضوابط الأمن السيبراني للحوسبة السحابية",
+      "type": "Regulatory Controls",
+      "version": "2:2024",
+      "sourceStatus": "Verified",
+      "officialPage": "https://nca.gov.sa/en/regulatory-documents/controls-list/ccc/",
+      "officialDocument": "https://cdn.nca.gov.sa/api/files/public/upload/6d5408a3-d8e6-4e96-963b-2c7198e5b7c2_CCC-2-2024-EN-.pdf",
+      "sourceLastUpdated": "2026-06-24",
+      "verifiedOn": "2026-12-29",
+      "scopeSummary": "Applies to CSPs and CSTs within the document's scope; in-scope CST categories include government entities and private entities owning, operating, or hosting CNIs that use or plan to use cloud services. CSP scope is linked to serving in-scope CSTs.",
+      "alEzzInitialStatus": "undetermined",
+      "alEzzRationale": "Verify CSP/CST role and NCA scope. Ordinary SaaS or hosting use does not by itself establish applicability.",
+      "controlRecordsImported": false
+    },
+    {
+      "id": "SAMA-CSF-2017",
+      "acronym": "SAMA CSF",
+      "authority": "Saudi Central Bank (SAMA)",
+      "title": "Cyber Security Framework",
+      "titleAr": "إطار الأمن السيبراني",
+      "type": "Supervisory Framework",
+      "version": "Circular 381000091275 · 2017-05-24",
+      "sourceStatus": "In Force",
+      "officialPage": "https://www.rulebook.sama.gov.sa/en/cyber-security-framework-2",
+      "officialDocument": "https://www.rulebook.sama.gov.sa/en/entiresection/3837",
+      "sourceLastUpdated": null,
+      "verifiedOn": "2026-12-29",
+      "scopeSummary": "Applies to SAMA-regulated Member Organizations, subject to the Rulebook scope and exceptions.",
+      "alEzzInitialStatus": "reference_only",
+      "alEzzRationale": "Reference and learning exercise only; AlEzz is not assumed to be SAMA-regulated.",
+      "controlRecordsImported": false
+    },
+    {
+      "id": "SA-PDPL",
+      "acronym": "PDPL",
+      "authority": "Saudi Data & AI Authority (SDAIA)",
+      "title": "Personal Data Protection Law and Implementing Regulations",
+      "titleAr": "نظام حماية البيانات الشخصية ولوائحه التنفيذية",
+      "type": "Law & Implementing Regulation",
+      "version": "Royal Decree M/19 · amended by M/148 (2023)",
+      "sourceStatus": "Verified",
+      "officialPage": "https://dgp.sdaia.gov.sa/wps/portal/pdp/knowledgecenter/details/PDPL/",
+      "officialDocument": "https://dgp.sdaia.gov.sa/wps/portal/pdp/knowledgecenter/details/PDPL2/",
+      "sourceLastUpdated": null,
+      "verifiedOn": "2026-12-29",
+      "scopeSummary": "Covers processing of personal data relating to individuals that takes place in the Kingdom, and processing of data relating to Kingdom residents from outside the Kingdom, subject to statutory scope and exclusions.",
+      "alEzzInitialStatus": "assessment_required",
+      "alEzzRationale": "Assess actual processing activities, territorial scope, controller/processor roles, and statutory exclusions.",
+      "controlRecordsImported": false
+    }
+  ],
+  "mapping": {
+    "status": "deferred",
+    "controlRecordsImported": 0,
+    "relationships": []
+  }
+}
