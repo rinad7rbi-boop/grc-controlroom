@@ -525,7 +525,7 @@ function rMissions(root) {
           <span class="m-num ltr-token">${ok ? "✓ " : ""}${m.n}/14</span>
         </div>
         <ol class="m-steps">${m.steps.map(s => `<li>${esc(t(s))}</li>`).join("")}</ol>
-        <div class="m-done"><strong>${esc(t(bi("وش يعتبر خلصت:", "Done criteria:")))}</strong> ${esc(t(m.done))}</div>
+        <div class="m-done"><strong>${esc(t(bi("معيار إكمال المهمة:", "Completion criteria:")))}</strong> ${esc(t(m.done))}</div>
         <div class="m-actions">
           <button class="btn primary sm m-open" type="button" data-mod="${m.mod}" data-sub="${m.sub}">${esc(t(bi("افتح المهمة", "Open Module")))}</button>
           <button class="btn sm m-tog" type="button" data-n="${m.n}">${esc(t(ok ? bi("إلغاء الإنجاز", "Reopen") : bi("تحديد كمنجز", "Mark Done")))}</button>
@@ -544,7 +544,9 @@ function rDashboard(root) {
   const cm = calcCtrlMetrics();
   const hiRisks = SEED_RISKS.filter(r => r.l * r.i >= 10).length;
   const overdueDocs = SEED_DOCS.filter(d => d.nextReview < TODAY).length;
-  const offshore = SEED_VENDORS.some(v => v.id === "V-05");
+  const socVendor = SEED_VENDORS.find(v => v.id === "V-05");
+  const socLocation = socVendor ? t(socVendor.loc).toLowerCase() : "";
+  const offshore = socLocation.includes("خارج") || socLocation.includes("outside");
   const done = state.missionsDone.length;
   const progress = Math.round(done / 14 * 100);
   const alerts = [
