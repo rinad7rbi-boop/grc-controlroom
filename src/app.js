@@ -499,7 +499,11 @@ function renderView() {
 
 function rMissions(root) {
   const done = state.missionsDone.length, pct = Math.round((done / 14) * 100);
-  root.innerHTML = head(bi("مساحة العمل", "Workspace"), bi("المهام", "Missions"), bi("مهمة كل مودل في المسار، وبطاقة الشركة.", "14-mission training track and company profile.")) + `
+  root.innerHTML = head(bi("مساحة العمل", "Workspace"), bi("المسار الموجّه", "Guided Learning Path"), bi("تدرّج في مهام عملية تحاكي دورة عمل فريق GRC من فهم البيئة إلى التقييم.", "Work through practical missions that follow a GRC team's lifecycle—from understanding the environment to assessment.")) + `
+    <section class="missions-overview">
+      <div><span class="eyebrow">${esc(t(bi("خطة التعلّم", "LEARNING TRACK")))}</span><h2>${esc(t(bi("14 مهمة عملية", "14 practical missions")))}</h2><p>${esc(t(bi("كل مهمة لها خطوات واضحة ومخرج تعلّم يمكنك التحقق منه داخل المنصة.", "Each mission includes clear steps and a learning outcome you can verify in the workspace.")))}</p></div>
+      <div class="missions-progress"><strong class="ltr-token">${done} / 14</strong><span>${esc(t(bi("مهمة مكتملة", "missions completed")))}</span><div class="progress"><i style="width:${pct}%"></i></div><small class="ltr-token">${pct}%</small></div>
+    </section>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-block-end:10px">
         <h2 style="margin:0">${esc(t(bi("بطاقة الشركة", "Company Profile")))}</h2>
@@ -512,10 +516,6 @@ function rMissions(root) {
         <tr><th>${esc(t(bi("صاحب الصلاحية", "CEO / Authority")))}</th><td>${esc(t(bi("د. طارق المنصور (الرئيس التنفيذي)", "Dr. Tariq Al-Mansour (CEO)")))}</td></tr>
         <tr><th>${esc(t(bi("الوضع التنظيمي المفترض", "Assumed Regulatory Profile")))}</th><td><strong>${esc(t(bi("لا توجد شركة مالية تابعة مفترضة", "No financial subsidiary assumed")))}</strong> — ${esc(t(bi("لا يُفترض خضوع شركة العز لإشراف ساما.", "AlEzz is not assumed to be SAMA-regulated.")))}</td></tr>
       </tbody></table></div>
-    </div>
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;margin-block-end:6px"><strong>${esc(t(bi("تقدم المهام", "Mission Progress")))}</strong><span class="ltr-token">${done} / 14 (${pct}%)</span></div>
-      <div class="progress"><i style="width:${pct}%"></i></div>
     </div>
     <div class="grid-2">${SEED_MISSIONS.map(m => {
       const ok = state.missionsDone.includes(m.n);
@@ -545,45 +545,65 @@ function rDashboard(root) {
   const hiRisks = SEED_RISKS.filter(r => r.l * r.i >= 10).length;
   const overdueDocs = SEED_DOCS.filter(d => d.nextReview < TODAY).length;
   const offshore = SEED_VENDORS.some(v => v.id === "V-05");
-  root.innerHTML = head(bi("مساحة العمل", "Workspace"), bi("لوحة المعلومات", "Dashboard"), bi("ملخص تنفيذي حي للضوابط والمخاطر والمهام.", "Live executive posture across controls, risks, and missions."),
-    `<button class="btn primary no-print" type="button" id="printSumBtn">${esc(t(bi("طباعة الملخص التنفيذي", "Print Executive Summary")))}</button>`) + `
-    <div class="card workspace-intro">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
-        <div style="flex:1;min-width:230px">
-          <h2 style="margin-bottom:5px">${esc(t(bi("مساحة التقييم الحرة", "Free Sandbox Workspace")))}</h2>
-          <p style="margin:0;font-size:12.5px;color:var(--slate)">${esc(t(bi("استكشف السجلات والضوابط والأدلة والموردين مباشرة دون الحاجة إلى إكمال المهام. جميع بيانات سيناريو العز خيالية ومحفوظة محلياً في هذا المتصفح.", "Explore registers, controls, evidence, and vendors immediately—no missions required. All AlEzz scenario data are fictional and stored locally in this browser.")))}</p>
-          <div class="mode-hint">${esc(t(bi("المسار الموجّه متاح للتعلّم خطوة بخطوة.", "The Guided Lab remains available as a step-by-step learning track.")))}</div>
-        </div>
-        <div class="workspace-actions no-print">
-          <button class="btn primary" id="loadSampleBtn" type="button">${esc(t(bi("تحميل تقييم تجريبي مكتمل", "Load Sample Completed Assessment")))}</button>
-          <button class="btn" id="guidedModeBtn" type="button">${esc(t(bi("فتح المسار الموجّه", "Open Guided Lab")))}</button>
-        </div>
+  const done = state.missionsDone.length;
+  const progress = Math.round(done / 14 * 100);
+  const alerts = [
+    { id: "AST-005 · AST-007", mod: "assets", title: bi("جودة سجل الأصول", "Asset inventory quality"), detail: bi("أصل بلا مالك، وأصل يحتاج تصحيح تصنيف الأهمية.", "One asset has no owner; another has a criticality mismatch."), tone: "amber" },
+    { id: "RSK-007 · RSK-004", mod: "risks", title: bi("قرارات وخطط المخاطر", "Risk decisions & treatment"), detail: bi("قبول خطر يحتاج مراجعة الصلاحية، وخطة معالجة متأخرة.", "A risk acceptance needs authority review; a treatment plan is overdue."), tone: "red" },
+    { id: "DOC-01 · EXC-02", mod: "documents", title: bi("الوثائق والاستثناءات", "Documents & exceptions"), detail: bi("مراجعة وثيقة متأخرة، واستثناء منتهي ما زال بحالة نشطة.", "A policy review is overdue; an expired exception remains active."), tone: "amber" },
+    { id: "INC-2026-114", mod: "privacy", title: bi("متابعة حادثة خصوصية", "Privacy incident follow-up"), detail: bi("موعد الإبلاغ في هذا السيناريو التدريبي يحتاج متابعة فورية.", "The reporting deadline in this training scenario requires immediate review."), tone: "red" },
+    { id: "V-05", mod: "vendors", title: bi("مراجعة المورد", "Vendor review"), detail: bi("تحقق من موقع تقديم الخدمة وبنود العقد قبل إغلاق الملاحظة.", "Verify service location and contract clauses before closing the finding."), tone: "red" }
+  ];
+  root.innerHTML = head(bi("مساحة العمل", "Workspace"), bi("لوحة المعلومات", "Dashboard"), bi("نظرة سريعة على تقدمك وأهم نقاط المراجعة في سيناريو شركة العز.", "A clear view of your progress and the key review items in the AlEzz scenario."),
+    `<button class="btn primary no-print" type="button" id="printSumBtn">${esc(t(bi("طباعة الملخص", "Print Summary")))}</button>`) + `
+    <section class="dashboard-hero">
+      <div class="dashboard-hero-copy">
+        <div class="eyebrow">${esc(t(bi("مساحة تدريب ومحاكاة", "TRAINING & SIMULATION WORKSPACE")))}</div>
+        <h2>${esc(t(bi("مرحباً بك في تدريب بوكس", "Welcome to TadreebBox")))}</h2>
+        <p>${esc(t(bi("تدرّب على قرارات الحوكمة والمخاطر والامتثال باستخدام سجلات وأدلة وسيناريوهات افتراضية. ابدأ بجولة موجّهة أو انتقل مباشرة إلى مساحة العمل.", "Practice governance, risk, and compliance decisions using fictional registers, evidence, and scenarios. Start with a guided track or explore the workspace directly.")))}</p>
+        <div class="hero-meta"><span class="hero-tag"><i></i>${esc(t(bi("بيانات افتراضية", "Fictional data")))}</span><span class="hero-tag">${esc(t(bi("حفظ محلي في المتصفح", "Saved locally in this browser")))}</span></div>
       </div>
-      ${state.sampleLoaded ? `<p style="margin:10px 0 0;font-size:11px;color:var(--green);font-weight:700">✓ ${esc(t(bi("تم تحميل بيانات التقييم التجريبي — يمكنك تعديلها أو إعادة ضبطها.", "Sample assessment loaded — edit it freely or reset the demo.")))}</p>` : ""}
+      <div class="dashboard-hero-actions no-print">
+        <button class="btn primary" id="guidedModeBtn" type="button">${esc(t(bi("ابدأ المسار الموجّه", "Start Guided Lab")))}</button>
+        <button class="btn hero-secondary" id="loadSampleBtn" type="button">${esc(t(bi("تحميل مثال مكتمل", "Load Sample Assessment")))}</button>
+        <p>${esc(t(bi("يمكنك تعديل بيانات المحاكاة أو إعادة ضبطها في أي وقت.", "You can edit the simulation data or reset it at any time.")))}</p>
+      </div>
+    </section>
+    ${state.sampleLoaded ? `<div class="inline-state success-state">✓ ${esc(t(bi("تم تحميل التقييم التجريبي. راجع التحذيرات والفجوات قبل الاعتماد على أي نتيجة.", "Sample assessment loaded. Review warnings and gaps before relying on any result.")))}</div>` : ""}
+    <div class="section-heading"><div><h2>${esc(t(bi("مؤشرات مساحة العمل", "Workspace snapshot")))}</h2><p>${esc(t(bi("مؤشرات تشغيلية من بيانات السيناريو الحالية، وليست نتيجة امتثال رسمية.", "Operational indicators from the current scenario data—not a formal compliance result.")))}</p></div></div>
+    <div class="grid-4 dashboard-kpis">
+      <div class="kpi"><span>${esc(t(bi("النتيجة الموزونة للأدلة", "Evidence-weighted score")))}</span><strong>${ltr(cm.pct + "%")}</strong><small>${cm.verified} ${esc(t(bi("ضابطاً مدعوماً بدليل", "controls supported by evidence")))}</small></div>
+      <div class="kpi"><span>${esc(t(bi("فجوات تحتاج متابعة", "Gaps to review")))}</span><strong>${ltr(cm.gaps)}</strong><small>${cm.warn} ${esc(t(bi("تحذيرات أدلة", "evidence warnings")))}</small></div>
+      <div class="kpi"><span>${esc(t(bi("تقدم المسار", "Learning progress")))}</span><strong>${ltr(done + "/14")}</strong><div class="progress kpi-progress"><i style="width:${progress}%"></i></div></div>
+      <div class="kpi"><span>${esc(t(bi("مخاطر مرتفعة / حرجة", "High / critical risks")))}</span><strong>${ltr(hiRisks)}</strong><small>${overdueDocs} ${esc(t(bi("وثيقة تجاوزت موعد المراجعة", "documents past review date")))}</small></div>
     </div>
-    <div class="grid-4" style="margin-block-end:16px">
-      <div class="kpi"><span>${esc(t(bi("نسبة الضوابط الموزونة", "Weighted Verified Score")))}</span><strong>${ltr(cm.pct + "%")}</strong><small>${cm.verified} ${esc(t(bi("مطبق بدليل", "verified")))}</small></div>
-      <div class="kpi"><span>${esc(t(bi("فجوات مفتوحة / غير موثقة", "Open / Unverified Gaps")))}</span><strong>${ltr(cm.gaps)}</strong><small>${cm.warn} ${esc(t(bi("تحذيرات أدلة", "evidence warnings")))}</small></div>
-      <div class="kpi"><span>${esc(t(bi("المهام المنجزة", "Missions Completed")))}</span><strong>${ltr(state.missionsDone.length + "/14")}</strong><small>${hiRisks} ${esc(t(bi("مخاطر مرتفعة/حرجة", "High/Critical risks")))}</small></div>
-      <div class="kpi"><span>${esc(t(bi("بوابة الموردين", "Vendor Gate")))}</span><strong style="font-size:17px;color:var(--red)">${esc(t(offshore ? bi("موقوفة", "Blocked") : bi("جاهزة", "Ready")))}</strong><small>${overdueDocs} ${esc(t(bi("وثيقة متأخرة", "overdue doc")))}</small></div>
+    <div class="dashboard-columns">
+      <section class="card alert-panel">
+        <div class="section-heading"><div><h2>${esc(t(bi("نقاط تستحق المراجعة", "Items requiring attention")))}</h2><p>${esc(t(bi("ابدأ من السجل المرتبط بكل ملاحظة للتحقق من التفاصيل.", "Open the related register to inspect each item.")))}</p></div><span class="badge amber">${alerts.length} ${esc(t(bi("ملاحظات", "items")))}</span></div>
+        <div class="alert-list">${alerts.map(item => `<button class="alert-row" type="button" data-alert-mod="${item.mod}">
+          <span class="alert-indicator ${item.tone}"></span><span class="alert-copy"><strong>${esc(t(item.title))}</strong><small>${esc(t(item.detail))}</small></span><span class="alert-id ltr-token">${esc(item.id)}</span><span class="alert-arrow" aria-hidden="true">←</span>
+        </button>`).join("")}</div>
+      </section>
+      <aside class="card scenario-panel">
+        <div class="eyebrow">${esc(t(bi("ملف السيناريو", "SCENARIO PROFILE")))}</div>
+        <h2>${esc(t(bi("شركة العز للتدريب", "AlEzz Training Company")))}</h2>
+        <p>${esc(t(bi("جهة افتراضية مقرها مكة المكرمة، أُنشئت لتطبيق مفاهيم GRC عملياً.", "A fictional Makkah-based organization created for practical GRC exercises.")))}</p>
+        <dl class="scenario-facts">
+          <div><dt>${esc(t(bi("البيئة", "Environment")))}</dt><dd>${esc(t(bi("محاكاة تعليمية", "Learning simulation")))}</dd></div>
+          <div><dt>${esc(t(bi("تاريخ المحاكاة", "Simulation date")))}</dt><dd class="ltr-token">${esc(TODAY)}</dd></div>
+          <div><dt>${esc(t(bi("بوابة المورد V-05", "Vendor V-05 gate")))}</dt><dd><span class="badge ${offshore ? "red" : "green"}">${esc(t(offshore ? bi("تحتاج مراجعة", "Review required") : bi("لا توجد ملاحظة", "No finding")))}</span></dd></div>
+        </dl>
+        <button class="btn scenario-link" type="button" data-alert-mod="regulatory">${esc(t(bi("راجع المكتبة التنظيمية", "Review regulatory library")))}</button>
+      </aside>
     </div>
-    <div class="card">
-      <h2>${esc(t(bi("أبرز الملاحظات المرصودة في البيئة", "Live Defect Alerts")))}</h2>
-      <ul style="margin:0;padding-inline-start:20px;font-size:13px;color:var(--slate);line-height:1.8">
-        <li>${ltr("AST-005")} / ${ltr("AST-007")}: ${esc(t(bi("أصل بدون مالك، وأصل بأهمية مسجلة أقل من max(C,I,A).", "Unowned asset & criticality mismatch.")))}</li>
-        <li>${ltr("RSK-007")} / ${ltr("RSK-004")}: ${esc(t(bi("قبول خطر مرتفع دون صلاحية الرئيس، وخطة معالجة متأخرة.", "Unauthorized risk acceptance & overdue plan.")))}</li>
-        <li>${ltr("DOC-01")} / ${ltr("EXC-02")}: ${esc(t(bi("وثيقة متأخرة عن المراجعة واستثناء منتهٍ ما زال سارياً.", "Overdue policy review & expired active exception.")))}</li>
-        <li>${ltr("INC-2026-114")}: ${esc(t(bi("تجاوز موعد الـ72 ساعة للإبلاغ (2026-11-13 14:00).", "Exceeded 72h notification deadline.")))}</li>
-        <li>${ltr("V-05")}: ${esc(t(bi("مورد SOC مدار يعمل خارج المملكة بالمخالفة لـ 4-1-3-2.", "Managed SOC operating outside KSA (4-1-3-2).")))}</li>
-      </ul>
-    </div>`;
+    <div class="dashboard-footnote"><strong>${esc(t(bi("تنبيه مهني:", "Professional note:")))}</strong> ${esc(t(bi("الأرقام والحالات المعروضة تعكس بيانات السيناريو وإعدادات المحاكاة فقط. لا تمثل شهادة امتثال أو رأياً قانونياً أو نتيجة تدقيق مستقلة.", "Displayed figures and statuses reflect scenario data and simulation settings only. They are not a compliance certificate, legal opinion, or independent audit conclusion.")))}</div>`;
   document.getElementById("printSumBtn").onclick = () => window.print();
   const sampleBtn = document.getElementById("loadSampleBtn");
   if (sampleBtn) sampleBtn.onclick = loadSampleAssessment;
   const guidedBtn = document.getElementById("guidedModeBtn");
   if (guidedBtn) guidedBtn.onclick = () => switchMode("guided");
+  root.querySelectorAll("[data-alert-mod]").forEach(button => button.onclick = () => navigate(button.dataset.alertMod));
 }
-
 function rAssets(root) {
   root.innerHTML = renderAssetsView({
     assets: SEED_ASSETS,
